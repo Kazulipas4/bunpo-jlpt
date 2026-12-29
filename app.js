@@ -2,6 +2,9 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ dictionary:'M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19q0-2 2-2h13M8 13l3-7 3 7m-5-2h4',
+ pen:'M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM4 16l4 4',
+ anki:'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z',
  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  cards:'M4 16 2 6l12-3 1 4M7 8h15v12H7zM12 14h5m-2.5-2.5v5',
  bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z',
@@ -116,7 +119,7 @@ function section(isSaved){
 $('saved').onclick=()=>section(true);$('library').onclick=()=>section(false);$('reset').onclick=()=>section(onlySaved);
 $('more').onclick=()=>{const old=limit;limit+=24;render(false);$('items').children[old]?.querySelector('.term').focus({preventScroll:true})};
 input.oninput=()=>render();$('erase').onclick=()=>{input.value='';render();input.focus()};
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!dialog.open&&document.activeElement!==input&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();input.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName)&&!dialog.open&&document.activeElement!==input&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();input.focus()}});
 let returnId;
 function modal(tag,title,japanese=false){
  $('meta').replaceChildren(tag);body.replaceChildren();
@@ -130,7 +133,16 @@ function actionRow(...buttons){const row=el('div','actions');row.append(...butto
 function explain(a,example){
  const [text,reading,pt,parts]=example;
  body.append(sentence(a,text,'sentence'),jp('p','reading',reading),el('p','',pt),el('h3','','Trecho por trecho'));
- for(const [piece,desc] of parts){const row=el('div','line');row.append(jp('b','',piece),el('span','',desc));body.append(row)}
+ for(const [piece,desc] of parts){
+  const row=el('div','line'),word=button(piece,()=>window.bunpo.lookup(piece,example),'piece');
+  word.lang='ja';word.title='Consultar no dicionário';row.append(word,el('span','',desc));body.append(row);
+ }
+ const bar=actionRow(button('Consultar seleção',()=>{
+  const selected=window.getSelection().toString().trim();
+  if(!selected||!text.includes(selected)||selected.length>60){bar.firstChild.textContent='Selecione um trecho da frase acima';return}
+  window.bunpo.lookup(selected,example);
+ }),button('Cartão da frase',()=>window.bunpo.card([text,reading,pt,'','','Gramática N'+a.level]),'btn','anki'));
+ bar.firstChild.onpointerdown=e=>e.preventDefault();
 }
 function lesson(a){
  returnId=a.id;modal(badge(a),a.term,true);$('meta').append(a.romaji);
@@ -170,7 +182,7 @@ $('info').onclick=()=>{
  modal('Bunpō','Sobre a biblioteca');
  body.append(el('p','','Os níveis N5 a N2 são referências de estudo. O JLPT não divulga uma lista oficial fechada de gramática. Um mesmo padrão pode aparecer em níveis diferentes conforme o material didático.'),
  el('h3','','Como estudar'),el('p','','Procure uma expressão, sua leitura em letras latinas ou um significado. Abra o cartão para ver a formação, a frase em kana e a função de cada trecho. Depois, pratique com questões de tradução.'),
- el('h3','','Privacidade'),el('p','','O site guarda apenas os identificadores de aulas salvas e estudadas e as preferências de tema e visualização no armazenamento local do navegador. A pesquisa e a correção acontecem no dispositivo. Limpar os dados do site apaga o progresso. O serviço de hospedagem pode registrar acessos.'));
+ el('h3','','Privacidade'),el('p','','O navegador guarda o progresso, os salvos, as preferências e o mapeamento de campos do Anki. O AnkiConnect é acessado no computador somente por solicitação. A busca é local. Traços adicionais são consultados no KanjiVG pelo GitHub, que recebe o código do caractere. Limpar os dados do site apaga as preferências e o progresso.'));
 };
 function shuffled(items){
  const copy=items.slice();
@@ -222,4 +234,5 @@ function play(batch){
  question();
 }
 $('practice').onclick=practice;render();
+window.bunpo={el,button,jp,icon,choice,section,modal,lesson,body,dialog,toast};
 })();

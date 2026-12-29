@@ -1,0 +1,16 @@
+Dicionário japonês–português
+
+JMdict (Português), revisão jmdict4, projeto de KonstantinDjairo e colaboradores.
+https://github.com/KonstantinDjairo/jmdict_portuguese/tree/50e659b5b3c4357294d5044903e1a7dcf7b457d4
+Distribuição do projeto sob GNU GPL v3. Consulte GPL-3.txt. A forma editável da adaptação em jp-*.bin é JSON UTF-8 compactado com gzip. Descompacte com gzip -dc. Cada linha lógica contém grafia, leitura alternativa (vazia quando a grafia já dá a leitura), classes, prioridade e glosas. A adaptação reúne acepções, ajusta a prioridade, edita glosas e inclui expressões e regras de flexão próprias. A tradução comunitária inclui erros e fragmentos em outros idiomas.
+
+Este projeto utiliza os arquivos de dicionário JMdict/EDICT. Esses arquivos são propriedade do Electronic Dictionary Research and Development Group e são usados de acordo com a licença do grupo.
+© Electronic Dictionary Research and Development Group. JMdict, CC BY-SA 4.0.
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+
+KanjiVG © Ulrich Apel e colaboradores. CC BY-SA 3.0.
+https://kanjivg.tagaini.net/
+https://github.com/KanjiVG/kanjivg/tree/9b39713b8901dbd8ac7fc69d27935168e3e44553
+https://creativecommons.org/licenses/by-sa/3.0/
+Adaptação de trajetórias de 188 caracteres do formato SVG para kanji.json, mantendo a ordem original dos traços. As trajetórias derivadas são distribuídas sob CC BY-SA 3.0. Veja CC-BY-SA-3.0.txt.

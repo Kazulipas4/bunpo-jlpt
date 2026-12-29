@@ -28,3 +28,22 @@ for(const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
  if(!link.startsWith('#')&&link!=='./') assert(readFileSync(new URL(link,root)).length>0);
 }
 console.log({counts,lessons:ids.size,examples:examples.size,parts});
+
+import {gunzipSync} from 'node:zlib';
+const dictionary=JSON.parse(read('dados/lexico.json'));
+const names=new Set(),readings=new Set();
+for(const part of dictionary.files){
+ const rows=JSON.parse(gunzipSync(readFileSync(new URL('dados/'+part,root))));
+ for(const [word,kana,cls,rank,pt] of rows){
+  assert(word.trim()&&pt.trim()&&typeof kana==='string'&&typeof cls==='string'&&Number.isFinite(rank));
+  names.add(word);readings.add(word+'|'+kana);
+ }
+}
+assert.equal(names.size,dictionary.headwords);
+assert.equal(readings.size,dictionary.entries);
+const paths=JSON.parse(read('dados/kanji.json'));
+assert.equal(paths['日'].length,4);
+for(const [kanji,strokes] of Object.entries(paths)){
+ assert(strokes.length&&strokes.every(p=>/^[Mm]/.test(p)),kanji);
+}
+console.log({grafias:names.size,pares:readings.size,kanji:Object.keys(paths).length});
