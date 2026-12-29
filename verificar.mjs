@@ -68,3 +68,26 @@ console.log({grafias:names.size,pares:readings.size,kanji:Object.keys(paths).len
 
 assert(!read('app.js').includes('.showModal('),'A camada modal impede o uso do Yomitan');
 assert(html.includes('id="shade"'));
+
+const chapters=JSON.parse(read('japao.js').split('const historia = ')[1].replace(/;\s*$/,''));
+assert.equal(chapters.length,14);
+let count=0;
+for(const [period,chapter,jp,lines,phrase,note,source,link] of chapters){
+ assert([period,chapter,jp,phrase,note,source].every(x=>x.trim()));
+ assert.equal(new URL(link).protocol,'https:');
+ assert(lines.length>=4);
+ for(const [text,reading,translation] of lines){
+  assert(text&&translation&&reading,chapter);
+  assert.match(reading,/^[ぁ-ゖー「」『』、。・？]+$/u);
+  assert.equal(text.replace(/[^。、？]/g,''),reading.replace(/[^。、？]/g,''));
+  assert(!examples.has(text),text);examples.add(text);count++;
+ }
+}
+const sets=JSON.parse(read('escrita.js').split('const colecoes=')[1].split(';')[0]);
+const featured=new Set();
+for(const [, ...items] of sets)for(const item of items){
+ const [c,word,reading,meaning]=item.split(' ');
+ assert(paths[c]&&word.includes(c)&&reading&&meaning,c);assert(!featured.has(c));featured.add(c);
+}
+assert(!html.includes('id="brasil"')&&html.includes('id="japao"'));
+console.log({capitulos:chapters.length,frases:count,colecoes:sets.length,kanjis:featured.size});

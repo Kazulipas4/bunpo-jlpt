@@ -4,7 +4,6 @@ nav{gap:clamp(14px,1.8vw,32px)}nav button{gap:7px}nav button svg{width:18px}
 #studio{min-height:55vh;padding:28px 0 55px}
 .chips{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:24px}
 .chip{padding:6px 16px;background:var(--paper);border:1px solid var(--line);border-radius:30px;font-size:1rem}
-.kanjiPicks .chip{font:600 1.18rem var(--jp);width:45px;height:45px;padding:0;border-radius:12px}
 .chip[aria-pressed=true],.board button[aria-pressed=true]{color:var(--on);background:var(--primary)}
 .smallprint{font-size:.92rem;color:var(--muted);margin-bottom:15px}
 .lexgrid,.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0 0 23px}
@@ -33,15 +32,6 @@ details p{margin:9px 0}.sample{font-size:1.18rem}
 .mapped{display:grid;grid-template-columns:28% 1fr;gap:12px;align-items:baseline;white-space:pre-wrap}
 .mapped+.mapped{padding-top:7px}.mapped small{font-size:.85rem;color:var(--muted)}
 .btn:disabled{opacity:.48;cursor:default}.btn:disabled:hover{opacity:.48}
-.boards{align-items:stretch}.board .cardTop{height:44px;margin-bottom:20px}
-.board .jp{font-size:2rem;margin:0}.board h3{margin:0}.board .muted{font-size:.91rem;margin-top:14px}.board .lexhead .muted{margin:0}
-.paper{position:relative;width:min(100%,385px);margin:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(45deg,transparent 49.85%,var(--line) 50%,transparent 50.15%),linear-gradient(-45deg,transparent 49.85%,var(--line) 50%,transparent 50.15%),var(--bg)}
-.paper:after,.paper:before{content:"";position:absolute;pointer-events:none;z-index:0}
-.paper:before{border-left:1px dashed var(--line);height:100%}.paper:after{border-bottom:1px dashed var(--line);width:100%}
-.paper svg,.paper canvas{position:absolute;inset:0;height:100%;width:100%;z-index:1;stroke-width:3;display:block;touch-action:none;user-select:none}
-.paper canvas{cursor:crosshair}.paper .tip{fill:var(--accent);stroke:none}.paper .ghost{opacity:.12}.paper .current{stroke:var(--accent)}
-.fallback{font:13rem var(--jp)}
-.board .actions{justify-content:center;gap:8px}
 @media(max-width:1180px){nav{gap:16px}nav button{font-size:.91rem}nav button svg{display:none}.tools{gap:7px}}
 @media(max-width:965px){
  .bar{height:auto;flex-wrap:wrap;padding-top:10px}nav{order:3;width:100%;height:49px;justify-content:space-between}nav button svg{display:block}
@@ -51,10 +41,7 @@ details p{margin:9px 0}.sample{font-size:1.18rem}
  nav{gap:5px;display:grid;grid-template-columns:repeat(6,1fr);height:60px;margin:2px 0 0}nav button{flex-direction:column;font-size:.78rem;gap:2px}
  .lexgrid,.columns{grid-template-columns:1fr}.compact::before{background-size:auto 81%}
  .hero.compact .wrap{padding:21px 0}.chips{gap:7px;margin-bottom:18px}.chip{padding:5px 12px}
- .kanjiPicks{flex-wrap:nowrap;overflow:auto;padding:4px}.kanjiPicks .chip{flex-shrink:0}
- .panel h2{font-size:1.5rem}.boards .paper{max-width:290px}
- .boards .board:first-child .paper{max-width:180px}.boards .board .cardTop{height:34px;margin-bottom:12px}
- .board .btn{padding:0 9px;font-size:.84rem}.board .actions{gap:6px;margin-top:12px}.fallback{font-size:9rem}
+ .panel h2{font-size:1.5rem}
  footer{flex-wrap:wrap}.setup{font-size:.92rem}
 }
 @media(max-width:520px){nav{gap:2px;width:100%;display:flex;justify-content:space-between}nav button{font-size:.75rem;letter-spacing:-.25px}nav button svg{width:19px}.hero.compact p{max-width:70%}}
@@ -81,3 +68,55 @@ details p{margin:9px 0}.sample{font-size:1.18rem}
 .verbGrid span{font-size:.92rem}
 #body .sentence,#body .reading,.tenseNote{overflow-wrap:anywhere}
 @media(max-width:500px){.exampleTabs{gap:2px}.exampleTabs .btn{font-size:.82rem;padding:5px 6px}.line .piece{width:40%}.verbLab summary{font-size:.95rem}}
+
+/* Leituras do Japão */
+@media(min-width:1181px){nav{gap:clamp(14px,1.4vw,23px)}}
+@media(max-width:740px){
+ nav{display:flex;gap:14px;justify-content:space-between;overflow-x:auto;scrollbar-width:thin}
+ nav button{flex:0 0 auto;min-width:42px}
+}
+@media(max-width:520px){
+ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:0 4px;overflow:visible;margin-top:6px}
+ nav button{height:42px;flex-direction:row;gap:3px;font-size:.8rem;min-width:0;letter-spacing:0}
+ nav button svg{display:none}
+ nav button[aria-current]::after{height:2px}
+}
+.readingLayout{display:grid;grid-template-columns:minmax(255px,28%) minmax(0,1fr);gap:clamp(20px,3vw,46px);align-items:start}
+.timeline h2{font:500 1.65rem var(--serif);margin:4px 0 16px}
+.periodLink{display:flex;position:relative;align-items:center;justify-content:flex-start;width:100%;padding:9px 10px;gap:13px;border-radius:10px;text-align:left;font-weight:550;line-height:1.4}
+.periodLink small{display:block;color:var(--muted);font-weight:450;margin-bottom:1px}
+.periodLink:hover{background:var(--tint)}
+.periodLink[aria-current]{background:var(--hero);color:var(--accent)}
+.periodLink .step{border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--muted);font-variant-numeric:tabular-nums;font-size:.79rem;flex:0 0 34px;height:34px;display:grid;place-items:center}
+.periodLink[aria-current] .step{color:var(--on);background:var(--primary);border-color:var(--primary)}
+.readerColumn{min-width:0}
+.periodChoice{display:none}
+.reader{padding:clamp(20px,3.2vw,48px);scroll-margin:16px}
+.chapterHead h2{font:600 clamp(1.65rem,2.55vw,2.4rem)/1.45 var(--jp);margin:9px 0 2px}
+.chapterHead .kind{letter-spacing:.04em}
+.readingTools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+.readingTools button{font-size:.86rem;font-weight:550;min-height:38px}
+.jpStory{font:500 clamp(1.25rem,1.7vw,1.52rem)/2.05 var(--jp);line-break:strict;letter-spacing:.035em}
+.kanaStory{font-size:1.04rem;line-height:1.85;color:var(--muted);margin-top:10px}
+.translatedStory{font-size:1.06rem;line-height:1.75;margin-top:12px}
+.segmented .historyLine{border-top:1px solid var(--line);padding:17px 0 13px}
+.segmented .jpStory{line-height:1.75}
+.storyCard{color:var(--muted);margin-top:9px;min-height:32px;font-size:.83rem}
+.storyCard svg{width:16px;color:var(--accent)}
+.speechNote{background:var(--hero);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:16px 20px;margin:24px 0 16px}
+.speechNote strong{font-size:.84rem;color:var(--accent)}
+.speechNote h3{margin:4px 0 6px;font:600 1.35rem/1.5 var(--jp)}
+.source{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;font-size:.83rem}
+.source a{text-underline-offset:3px}
+.reader .actions{justify-content:space-between;padding-top:18px;border-top:1px solid var(--line)}
+@media(max-width:840px){
+ .readingLayout{display:block}.timeline{display:none}.periodChoice{display:block;appearance:auto;margin:0 0 15px;padding-right:12px}
+ .reader{scroll-margin:80px}.readingTools{gap:6px}.readingTools button{padding:5px 11px;font-size:.82rem}
+}
+@media(max-width:520px){
+ #studio{padding-top:16px}.reader{padding:17px}.reader .actions .btn{padding:0 10px;font-size:.86rem}
+ .speechNote{padding:13px}.jpStory{line-height:1.85;font-size:1.2rem}
+}
+.readTracks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.readTracks .btn[aria-pressed=true]{background:var(--primary);color:var(--on);border-color:var(--primary)}
+@media(max-width:540px){.readTracks{gap:4px}.readTracks .btn{font-size:.83rem;flex:1;padding:4px 6px}}

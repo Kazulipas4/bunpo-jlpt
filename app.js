@@ -2,6 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
  dictionary:'M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19q0-2 2-2h13M8 13l3-7 3 7m-5-2h4',
  pen:'M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM4 16l4 4',
  anki:'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z',
@@ -292,7 +293,7 @@ $('info').onclick=()=>{
  modal('Bunpō','Sobre a biblioteca');
  body.append(el('p','','Os níveis N5 a N2 são referências de estudo. O JLPT não divulga uma lista oficial fechada de gramática. Um mesmo padrão pode aparecer em níveis diferentes conforme o material didático.'),
  el('h3','','Como estudar'),el('p','','Procure uma expressão, sua leitura em letras latinas ou um significado. Abra uma aula e alterne entre a frase base e os dois exemplos comentados. Cada exemplo novo tem uma leitura em kana e uma análise de tempo e aspecto. Abra “Comparar tempos verbais” para praticar as formas simples e polidas. Depois, pratique com questões de tradução.'),
- el('h3','','Privacidade'),el('p','','O navegador guarda o progresso, os salvos, as preferências e o mapeamento de campos do Anki. O AnkiConnect é acessado no computador somente por solicitação. A busca é local. Traços adicionais são consultados no KanjiVG pelo GitHub, que recebe o código do caractere. Limpar os dados do site apaga as preferências e o progresso.'));
+ el('h3','','Privacidade'),el('p','','O navegador guarda o progresso, os salvos, as preferências e o mapeamento de campos do Anki. O AnkiConnect é acessado no computador somente por solicitação. A busca é local. A escrita salva localmente os kanjis concluídos e a melhor pontuação de cada um. Traços adicionais são consultados no KanjiVG pelo GitHub, que recebe o código do caractere. Limpar os dados do site apaga as preferências e o progresso.'));
 };
 function shuffled(items){
  const copy=items.slice();

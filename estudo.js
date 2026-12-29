@@ -15,18 +15,25 @@ const examples=aulas.flatMap(a=>a.examples);
 let page='library',worker,serial=0,delay,context=null,cleanup=()=>{},showCount=18;
 const hero=document.querySelector('.hero'),nav=document.querySelector('nav');
 const pages={
+ japao:['日本の歴史','Japão e Brasil','História e relações entre os dois países em japonês falado.',''],
  dictionary:['辞書','Dicionário','Japonês e português brasileiro · Busque também formas conjugadas.','Ex.: 食べました, ねこ ou amizade'],
- kanji:['書き方','Escrita de kanji','Observe a ordem dos traços e pratique com o dedo, a caneta ou o mouse.','Digite um kanji ou uma palavra, como 日本語'],
+ kanji:['書き方','Escrita de kanji','Observe o movimento e pratique no seu ritmo.','Digite um kanji ou uma palavra, como 日本語'],
  anki:['暗記','Cartões do Anki','Monte um cartão, confira os campos e envie ao Anki no computador.','']
 };
+const routeHashes=['#japao','#japao-brasil','#escrita'];
+function fragment(hash){
+ if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+}
 function setPage(name,q=''){
+ if(name==='kanji')fragment('#escrita');
+ else if(name!=='japao'&&routeHashes.includes(location.hash))fragment('');
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
- page=name;studio.replaceChildren();const tool=pages[name];
+ page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');const tool=pages[name];
  studio.hidden=!tool;$('biblioteca').hidden=!!tool;hero.classList.toggle('compact',!!tool);
  for(const b of nav.children)b.removeAttribute('aria-current');
  $(name).setAttribute('aria-current','page');
- document.querySelector('.search').hidden=name==='anki';
+ document.querySelector('.search').hidden=name==='anki'||name==='japao';
  document.querySelector('.skip').href=tool?'#studio':'#biblioteca';
  document.querySelector('.kicker').textContent=tool?tool[0]:'日本語文法';
  input.value=q;input.placeholder=tool?tool[3]:'Buscar em japonês, português ou rōmaji...';
@@ -44,8 +51,105 @@ function setPage(name,q=''){
 }
 for(const name of ['library','saved'])$(name).onclick=()=>setPage(name);
 $('dictionary').onclick=()=>lookup('');
-$('kanji').onclick=()=>write('日');
+let lastCharacter='水',writingLine=null;
+$('kanji').onclick=()=>write(lastCharacter);
 $('anki').onclick=()=>card([]);
+$('japao').onclick=()=>readJapan();
+let period=0,byLine=false,kana=false,portuguese=false,returnLine;
+function readJapan(){
+ setPage('japao');
+ const tracks=div('readTracks');
+ const trackButtons=['História do Japão','Japão e Brasil'].map((text,i)=>{
+  const b=btn(text,()=>{period=i*7;draw()});tracks.append(b);return b;
+ });
+ studio.append(tracks);
+ const layout=div('readingLayout'),index=el('aside','timeline'),book=el('article','panel reader');
+ const select=el('select','periodChoice');
+ select.setAttribute('aria-label','Capítulo de história');
+ index.append(el('h2','','Linha do tempo'));
+ const number=i=>String(i+1).padStart(2,'0');
+ function go(i){
+  period=i;draw();book.focus({preventScroll:true});
+  book.scrollIntoView({block:'start'});
+ }
+ const links=historia.map(([date,name],i)=>{
+  const link=btn('',()=>go(i),'periodLink'),caption=div('',el('small','',date),el('span','',name));
+  link.append(el('span','step',number(i)),caption);index.append(link);
+  select.append(new Option(number(i)+' · '+name,i));
+  return link;
+ });
+ select.onchange=()=>go(select.selectedIndex);
+ book.tabIndex=-1;
+ book.setAttribute('aria-labelledby','chapterName');
+ layout.append(index,div('readerColumn',select,book));studio.append(layout);
+ function draw(){
+  const track=period<7?0:1;
+  fragment(routeHashes[track]);
+  trackButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===track)));
+  links.forEach((b,i)=>{b.hidden=Math.floor(i/7)!==track;select.options[i].hidden=b.hidden});
+  select.selectedIndex=period;
+  links.forEach((link,i)=>i===period?link.setAttribute('aria-current','step'):link.removeAttribute('aria-current'));
+  const [date,name,heading,lines,expression,explanation,source,url]=historia[period];
+  $('title').textContent=track?'Japão e Brasil':'História do Japão';
+  document.querySelector('.kicker').textContent=track?'日本とブラジル':'日本の歴史';
+  const header=el('div','chapterHead'),h=jp('h2','',heading);
+  h.id='chapterName';
+  header.append(el('span','kind',number(period)+' / '+historia.length+'  ·  '+date),h,el('p','muted',name));
+  const tools=div('readingTools'),passage=div('passage');
+  function toggle(label,current,apply){
+   const b=btn(label,()=>{
+    const on=b.getAttribute('aria-pressed')!=='true';
+    b.setAttribute('aria-pressed',String(on));apply(on);renderLines();
+   },'chip');
+   b.setAttribute('aria-pressed',String(current));tools.append(b);
+  }
+  toggle('Frase por frase',byLine,v=>byLine=v);
+  toggle('Leitura em kana',kana,v=>kana=v);
+  toggle('Tradução',portuguese,v=>portuguese=v);
+  function renderLines(){
+   passage.replaceChildren();
+   passage.classList.toggle('segmented',byLine);
+   const blocks=byLine?lines:[[0,1,2].map(n=>lines.map(row=>row[n]).join(n===2?' ':''))];
+   blocks.forEach(([text,reading,pt],i)=>{
+    const line=div('historyLine',jp('p','jpStory',text));
+    if(kana)line.append(jp('p','kanaStory',reading));
+    if(portuguese)line.append(el('p','translatedStory',pt));
+    if(byLine){
+     const b=btn('Cartão da frase',()=>{
+      returnLine=i;card([text,reading,pt,'','','Japão · '+name]);
+     },'storyCard','anki');
+     b.setAttribute('aria-label','Cartão da frase '+(i+1));line.append(b);
+     if(/\p{Script=Han}/u.test(text)){
+      const train=btn('Praticar kanji',()=>write(text,i),'storyCard trainLine','pen');
+      train.setAttribute('aria-label','Praticar kanji da frase '+(i+1));line.append(train);
+     }
+    }
+    passage.append(line);
+   });
+  }
+  renderLines();
+  const note=el('aside','speechNote'),citation=el('a','',source+' ↗');
+  note.append(el('strong','','Na fala'),jp('h3','',expression),el('p','',explanation));
+  citation.href=url;citation.target='_blank';citation.rel='noopener noreferrer';
+  const prev=btn(period===7?'Voltar ao Japão':'Anterior',()=>go(period-1)),next=period<historia.length-1?primary(period===6?'Japão e Brasil':'Próximo capítulo',()=>go(period+1)):primary('Voltar ao início',()=>go(0));
+  prev.disabled=period===0;
+  const sources=div('source',el('span','muted','Para consultar'),citation);
+  const complements={
+   0:['The Met · Yayoi','https://www.metmuseum.org/ja/essays/yayoi-culture-ca-4th-century-b-c-3rd-century-a-d'],
+   1:['The Met · O Conto de Genji','https://www.metmuseum.org/exhibitions/listings/2019/tale-of-genji/places-and-people'],
+   5:['Office of the Historian · Manchúria','https://history.state.gov/milestones/1921-1936/mukden-incident'],
+   6:['Biblioteca Nacional da Dieta · Constituição','https://www.ndl.go.jp/constitution/e/outline/05outline.html'],
+   7:['Ministério dos Negócios Estrangeiros do Japão','https://www.mofa.go.jp/mofaj/ms/da/page25_000149.html']
+  };
+  if(complements[period]){
+   const [label,link]=complements[period],extra=el('a','',label+' ↗');
+   extra.href=link;extra.target='_blank';extra.rel='noopener noreferrer';sources.append(extra);
+  }
+  book.replaceChildren(header,tools,passage,note,sources,act(prev,next));
+ }
+ draw();
+}
+
 function lookup(word,example=null){
  context=example;setPage('dictionary',word);showCount=18;
  const stats=div('smallprint'),chips=div('chips');
@@ -153,6 +257,10 @@ function card(values){
  let deck,model,names=[],mapping=[],seq=0,sent=false,busy=false;
  const choices=['Ignorar',...fields,'Verso completo','Palavra e leitura'];
  controls.append(muted('Conexão local via AnkiConnect no computador.'),setup,keyDetails,act(connect),stage,el('h3','','Prévia dos campos'),preview,notice,act(send,download));
+ if(origin==='japao')studio.append(btn('Voltar à leitura',()=>{
+  readJapan();const line=studio.querySelectorAll('.storyCard')[returnLine];
+  line?.focus({preventScroll:true});line?.closest('.historyLine').scrollIntoView({block:'center'});
+ },'btn back'));
  if(origin==='dictionary')studio.append(btn('Voltar à consulta',()=>lookup(prior,previousContext),'btn back'));
  studio.append(div('columns',form,controls));
  function content(name){
@@ -257,127 +365,36 @@ async function strokes(c){
  if(!paths.length||paths.length>80||paths.some(d=>d.length>4000||!/^[mMlLcCqQsShHvVzZaAtT0-9.,+\s-]+$/.test(d)))throw Error('Dados indisponíveis');
  return localPaths[c]=paths;
 }
-function write(text){setPage('kanji',text);drawPage()}
+function write(text,line=null){writingLine=line;setPage('kanji',text);drawPage()}
 async function drawPage(chosen){
  cleanup();cleanup=()=>{};
  const id=++serial,chars=[...new Set(input.value.match(/\p{Script=Han}/gu)||[])],c=chosen||chars[0]||'日';
- const picks=div('chips kanjiPicks');
- for(const ch of new Set([...chars,...'日水木人山本語学愛猫食書夢心桜'])){
-  const b=btn(ch,()=>{if(chars.includes(ch))drawPage(ch);else write(ch)},'chip');b.lang='ja';b.setAttribute('aria-pressed',String(ch===c));picks.append(b)
- }
- const pending=muted('Carregando os traços…');studio.replaceChildren(picks,pending);
- if(input.value.trim()&&!chars.length){pending.textContent='Insira um kanji ou escolha um dos exemplos acima.';return}
+ const pending=muted('Carregando os traços…');
+ const top=[];
+ if(writingLine!==null)top.push(btn('Voltar à leitura',()=>{
+  const n=writingLine;readJapan();
+  const target=studio.querySelectorAll('.historyLine')[n];
+  target?.querySelector('.trainLine')?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
+ },'btn back'));
+ studio.replaceChildren(...top,pending);
+ const isUnknown=input.value.trim()&&!chars.length;
+ lastCharacter=c;
  let paths=[];
  try{paths=await strokes(c)}catch{}
  if(id!==serial)return;
  pending.remove();
- let frame=0,timer=0,pointer=null,writing=[],trace=[],guided=!!paths.length,showGuide=true,speed=1;
- function stop(){cancelAnimationFrame(frame);clearTimeout(timer)}
- cleanup=stop;
- const demo=div('panel board'),practice=div('panel board'),info=div('lexhead',jp('h2','jp',c),muted(paths.length?paths.length+' traços':'Treino livre'));
- const progress=el('span','kind','Ordem dos traços');
- const ns='http://www.w3.org/2000/svg';
- function svgNode(tag,props){
-  const x=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(props))x.setAttribute(k,v);return x
- }
- const svg=svgNode('svg',{viewBox:'0 0 109 109',role:'img','aria-label':'Modelo de '+c});
- const layers=paths.map(d=>{
-  const ghost=svgNode('path',{d,class:'ghost'});svg.append(ghost);return ghost
- });
- const lines=paths.map(d=>{const p=svgNode('path',{d});svg.append(p);return p});
- const marker=svgNode('circle',{r:2.35,class:'tip'});svg.append(marker);
- const pad=el('canvas');pad.width=pad.height=872;pad.setAttribute('aria-label','Desenhe '+c+' com o dedo ou o mouse');
- const ctx=pad.getContext('2d');ctx.scale(8,8);ctx.lineCap=ctx.lineJoin='round';
- const msg=muted('');msg.setAttribute('role','status');
- const counter=el('span','kind');
- let step=paths.length;
- function display(completed,fraction=0){
-  step=completed;const i=completed;
-  lines.forEach((line,n)=>{
-   const len=line.getTotalLength();
-   line.setAttribute('stroke-dasharray',len+' '+len);
-   line.setAttribute('stroke-dashoffset',len*(n<i?0:n===i?1-fraction:1));
-   line.setAttribute('class',n===i?'current':'ink');
-  });
-  marker.setAttribute('visibility',i<paths.length?'visible':'hidden');
-  if(i<paths.length){
-   const p=lines[i].getPointAtLength(lines[i].getTotalLength()*fraction);marker.setAttribute('cx',p.x);marker.setAttribute('cy',p.y)
-  }
-  progress.textContent=(fraction>0?i+1:i)+' de '+paths.length+' traços';
- }
- function animate(i=0){
-  stop();if(i>=paths.length){display(paths.length);return}
-  const duration=(430+lines[i].getTotalLength()*5)/speed;
-  let start;
-  function tick(now){
-   start??=now;const t=Math.min(1,(now-start)/duration);display(i,t);
-   if(t<1)frame=requestAnimationFrame(tick);else{display(i+1);timer=setTimeout(()=>animate(i+1),220/speed)}
-  }
-  frame=requestAnimationFrame(tick)
- }
- const run=primary('Animar',()=>animate(0)),prev=btn('Anterior',()=>{stop();display(Math.max(0,step-1))}),next=btn('Próximo',()=>{stop();display(Math.min(paths.length,step+1))});
- const slow=btn('Devagar',()=>{speed=speed===1?.5:1;slow.setAttribute('aria-pressed',speed===.5);animate(0)});
- demo.append(div('cardTop',info,progress),div('paper',svg),act(run,prev,next,slow));
- if(!paths.length){
-  demo.children[1].replaceChildren(jp('span','fallback',c));demo.lastChild.remove();
-  demo.append(muted('Não há guia disponível para este caractere no momento. Use o modelo para escrever livremente.'))
- }
- function reset(){trace=[];writing=[];pointer=null;paint();msg.textContent=guided?'Comece no ponto vermelho e siga a linha.':'Escreva livremente sobre a grade.'}
- function paint(){
-  const style=getComputedStyle(document.documentElement),ink=style.getPropertyValue('--ink'),accent=style.getPropertyValue('--accent');
-  ctx.clearRect(0,0,109,109);ctx.lineWidth=3;
-  if(showGuide){
-   ctx.strokeStyle=ink;ctx.globalAlpha=.11;for(const d of paths)ctx.stroke(new Path2D(d));ctx.globalAlpha=1;
-   if(guided&&paths[trace.length]){
-    ctx.strokeStyle=accent;ctx.globalAlpha=.32;ctx.stroke(new Path2D(paths[trace.length]));ctx.globalAlpha=1;
-    const p=lines[trace.length].getPointAtLength(0);ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();
-   }
-  }
-  ctx.strokeStyle=ink;ctx.lineWidth=2.6;
-  for(const segment of [...trace,writing]){
-   if(!segment.length)continue;
-   ctx.beginPath();ctx.moveTo(...segment[0]);for(const p of segment)ctx.lineTo(...p);ctx.stroke()
-  }
-  counter.textContent=guided?trace.length+' de '+paths.length:trace.length+' traços';
- }
- function position(e){const r=pad.getBoundingClientRect();return [(e.clientX-r.left)*109/r.width,(e.clientY-r.top)*109/r.height]}
- function matches(points,line){
-  const lengths=[0];for(let j=1;j<points.length;j++)lengths.push(lengths[j-1]+Math.hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1]));
-  const actual=lengths.at(-1),expected=line.getTotalLength();
-  if(actual<expected*.42||actual>expected*1.95)return false;
-  let error=0,j=1;
-  for(let n=0;n<=16;n++){
-   const target=line.getPointAtLength(expected*n/16),travel=actual*n/16;
-   while(j<lengths.length-1&&lengths[j]<travel)j++;
-   const scale=(travel-lengths[j-1])/(lengths[j]-lengths[j-1]||1);
-   const [x,y]=points[j-1].map((v,k)=>v+(points[j][k]-v)*scale);
-   const distance=Math.hypot(target.x-x,target.y-y);
-   if((n===0||n===16)&&distance>14)return false;error+=distance
-  }
-  return error/17<9;
- }
- pad.onpointerdown=e=>{
-  if(pointer!==null||e.button!==0||guided&&trace.length===paths.length)return;
-  pointer=e.pointerId;pad.setPointerCapture(pointer);writing=[position(e)];paint()
- };
- pad.onpointermove=e=>{if(pointer===e.pointerId){writing.push(position(e));paint()}};
- pad.onpointerup=e=>{
-  if(pointer!==e.pointerId)return;
-  writing.push(position(e));pointer=null;
-  if(guided&&!matches(writing,lines[trace.length]))msg.textContent='Tente de novo. Confira o ponto de início e a direção do traço '+(trace.length+1)+'.';
-  else{
-   trace.push(writing);msg.textContent=guided?(trace.length===paths.length?'Kanji concluído! Tente agora sem o guia.':'Bom traço. Continue no próximo ponto.'):'Traço registrado.';
-  }
-  writing=[];paint();
- };
- pad.onpointercancel=()=>{pointer=null;writing=[];paint()};
- const toggle=btn('Ocultar guia',()=>{showGuide=!showGuide;toggle.textContent=showGuide?'Ocultar guia':'Mostrar guia';paint()});
- const mode=btn('Modo livre',()=>{guided=!guided;mode.textContent=guided?'Modo livre':'Modo guiado';reset()});
- const actions=act(btn('Desfazer',()=>{trace.pop();msg.textContent='Continue de onde parou.';paint()}),btn('Limpar',reset));
- if(paths.length)actions.append(toggle,mode);
- practice.append(div('cardTop',el('h3','','Sua escrita'),counter),div('paper',pad),actions,msg);
- studio.append(div('columns boards',demo,practice),act(primary('Consultar '+c,()=>lookup(c),'dictionary'),btn('Criar cartão',()=>card([c]),'btn','anki')),muted('Guia aproximado de direção e posição. 188 modelos locais. Outros caracteres usam o KanjiVG via GitHub. Traços © Ulrich Apel e colaboradores · CC BY-SA 3.0.'));
- if(paths.length)display(paths.length);reset();
- const observer=new MutationObserver(paint);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});cleanup=()=>{stop();observer.disconnect()}
+ cleanup=mountWriting({studio,c,paths,chars,isUnknown,choose:(ch,replace=false)=>{
+  clearTimeout(delay);
+  if(replace||!chars.includes(ch))input.value=ch;
+  document.querySelector('kbd').hidden=!!input.value;$('erase').hidden=!input.value;
+  drawPage(ch);
+ },lookup,card});
 }
+function handleRoute(){
+ const target=routeHashes.indexOf(location.hash);
+ if(target===2)write(lastCharacter);
+ else if(target>=0){period=target*7;readJapan()}
+}
+handleRoute();
+window.addEventListener('hashchange',handleRoute);
 })();
