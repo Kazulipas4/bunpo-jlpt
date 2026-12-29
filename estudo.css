@@ -81,3 +81,52 @@ details p{margin:9px 0}.sample{font-size:1.18rem}
 .verbGrid span{font-size:.92rem}
 #body .sentence,#body .reading,.tenseNote{overflow-wrap:anywhere}
 @media(max-width:500px){.exampleTabs{gap:2px}.exampleTabs .btn{font-size:.82rem;padding:5px 6px}.line .piece{width:40%}.verbLab summary{font-size:.95rem}}
+
+/* História do Brasil */
+@media(min-width:1181px){nav{gap:clamp(14px,1.4vw,23px)}}
+@media(max-width:740px){
+ nav{display:flex;gap:14px;justify-content:space-between;overflow-x:auto;scrollbar-width:thin}
+ nav button{flex:0 0 auto;min-width:42px}
+}
+@media(max-width:520px){
+ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:0 4px;overflow:visible;margin-top:6px}
+ nav button{height:42px;flex-direction:row;gap:3px;font-size:.8rem;min-width:0;letter-spacing:0}
+ nav button svg{display:none}
+ nav button[aria-current]::after{height:2px}
+}
+.readingLayout{display:grid;grid-template-columns:minmax(255px,28%) minmax(0,1fr);gap:clamp(20px,3vw,46px);align-items:start}
+.timeline h2{font:500 1.65rem var(--serif);margin:4px 0 16px}
+.periodLink{display:flex;position:relative;align-items:center;justify-content:flex-start;width:100%;padding:9px 10px;gap:13px;border-radius:10px;text-align:left;font-weight:550;line-height:1.4}
+.periodLink small{display:block;color:var(--muted);font-weight:450;margin-bottom:1px}
+.periodLink:hover{background:var(--tint)}
+.periodLink[aria-current]{background:var(--hero);color:var(--accent)}
+.periodLink .step{border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--muted);font-variant-numeric:tabular-nums;font-size:.79rem;flex:0 0 34px;height:34px;display:grid;place-items:center}
+.periodLink[aria-current] .step{color:var(--on);background:var(--primary);border-color:var(--primary)}
+.readerColumn{min-width:0}
+.periodChoice{display:none}
+.reader{padding:clamp(20px,3.2vw,48px);scroll-margin:16px}
+.chapterHead h2{font:600 clamp(1.65rem,2.55vw,2.4rem)/1.45 var(--jp);margin:9px 0 2px}
+.chapterHead .kind{letter-spacing:.04em}
+.readingTools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+.readingTools button{font-size:.86rem;font-weight:550;min-height:38px}
+.jpStory{font:500 clamp(1.25rem,1.7vw,1.52rem)/2.05 var(--jp);line-break:strict;letter-spacing:.035em}
+.kanaStory{font-size:1.04rem;line-height:1.85;color:var(--muted);margin-top:10px}
+.translatedStory{font-size:1.06rem;line-height:1.75;margin-top:12px}
+.segmented .historyLine{border-top:1px solid var(--line);padding:17px 0 13px}
+.segmented .jpStory{line-height:1.75}
+.storyCard{color:var(--muted);margin-top:9px;min-height:32px;font-size:.83rem}
+.storyCard svg{width:16px;color:var(--accent)}
+.speechNote{background:var(--hero);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:16px 20px;margin:24px 0 16px}
+.speechNote strong{font-size:.84rem;color:var(--accent)}
+.speechNote h3{margin:4px 0 6px;font:600 1.35rem/1.5 var(--jp)}
+.source{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;font-size:.83rem}
+.source a{text-underline-offset:3px}
+.reader .actions{justify-content:space-between;padding-top:18px;border-top:1px solid var(--line)}
+@media(max-width:840px){
+ .readingLayout{display:block}.timeline{display:none}.periodChoice{display:block;appearance:auto;margin:0 0 15px;padding-right:12px}
+ .reader{scroll-margin:80px}.readingTools{gap:6px}.readingTools button{padding:5px 11px;font-size:.82rem}
+}
+@media(max-width:520px){
+ #studio{padding-top:16px}.reader{padding:17px}.reader .actions .btn{padding:0 10px;font-size:.86rem}
+ .speechNote{padding:13px}.jpStory{line-height:1.85;font-size:1.2rem}
+}

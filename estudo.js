@@ -15,18 +15,25 @@ const examples=aulas.flatMap(a=>a.examples);
 let page='library',worker,serial=0,delay,context=null,cleanup=()=>{},showCount=18;
 const hero=document.querySelector('.hero'),nav=document.querySelector('nav');
 const pages={
+ brasil:['ブラジルの歴史','História do Brasil','Dos povos originários à redemocratização, em japonês falado.',''],
  dictionary:['辞書','Dicionário','Japonês e português brasileiro · Busque também formas conjugadas.','Ex.: 食べました, ねこ ou amizade'],
  kanji:['書き方','Escrita de kanji','Observe a ordem dos traços e pratique com o dedo, a caneta ou o mouse.','Digite um kanji ou uma palavra, como 日本語'],
  anki:['暗記','Cartões do Anki','Monte um cartão, confira os campos e envie ao Anki no computador.','']
 };
+const historyHash='#historia-do-brasil';
 function setPage(name,q=''){
+ if(name==='brasil'||location.hash===historyHash){
+  const fragment=name==='brasil'?historyHash:'';
+  if(location.hash!==fragment)history.replaceState(null,'',location.pathname+location.search+fragment);
+ }
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
  page=name;studio.replaceChildren();const tool=pages[name];
  studio.hidden=!tool;$('biblioteca').hidden=!!tool;hero.classList.toggle('compact',!!tool);
  for(const b of nav.children)b.removeAttribute('aria-current');
  $(name).setAttribute('aria-current','page');
- document.querySelector('.search').hidden=name==='anki';
+ document.querySelector('.search').hidden=name==='anki'||name==='brasil';
+ document.querySelector('.skip').href=tool?'#studio':'#biblioteca';
  document.querySelector('.kicker').textContent=tool?tool[0]:'日本語文法';
  input.value=q;input.placeholder=tool?tool[3]:'Buscar em japonês, português ou rōmaji...';
  input.setAttribute('aria-label',input.placeholder);input.maxLength=100;
@@ -45,6 +52,75 @@ for(const name of ['library','saved'])$(name).onclick=()=>setPage(name);
 $('dictionary').onclick=()=>lookup('');
 $('kanji').onclick=()=>write('日');
 $('anki').onclick=()=>card([]);
+$('brasil').onclick=()=>readBrazil();
+let period=0,byLine=false,kana=false,portuguese=false,returnLine;
+function readBrazil(){
+ setPage('brasil');
+ const layout=div('readingLayout'),index=el('aside','timeline'),book=el('article','panel reader');
+ const select=el('select','periodChoice');
+ select.setAttribute('aria-label','Capítulo de história');
+ index.append(el('h2','','Linha do tempo'));
+ const number=i=>String(i+1).padStart(2,'0');
+ function go(i){
+  period=i;draw();book.focus({preventScroll:true});
+  book.scrollIntoView({block:'start'});
+ }
+ const links=historia.map(([date,name],i)=>{
+  const link=btn('',()=>go(i),'periodLink'),caption=div('',el('small','',date),el('span','',name));
+  link.append(el('span','step',number(i)),caption);index.append(link);
+  select.append(new Option(number(i)+' · '+name,i));
+  return link;
+ });
+ select.onchange=()=>go(select.selectedIndex);
+ book.tabIndex=-1;
+ book.setAttribute('aria-labelledby','chapterName');
+ layout.append(index,div('readerColumn',select,book));studio.append(layout);
+ function draw(){
+  select.selectedIndex=period;
+  links.forEach((link,i)=>i===period?link.setAttribute('aria-current','step'):link.removeAttribute('aria-current'));
+  const [date,name,heading,lines,expression,explanation,source,url]=historia[period];
+  const header=el('div','chapterHead'),h=jp('h2','',heading);
+  h.id='chapterName';
+  header.append(el('span','kind',number(period)+' / '+historia.length+'  ·  '+date),h,el('p','muted',name));
+  const tools=div('readingTools'),passage=div('passage');
+  function toggle(label,current,apply){
+   const b=btn(label,()=>{
+    const on=b.getAttribute('aria-pressed')!=='true';
+    b.setAttribute('aria-pressed',String(on));apply(on);renderLines();
+   },'chip');
+   b.setAttribute('aria-pressed',String(current));tools.append(b);
+  }
+  toggle('Frase por frase',byLine,v=>byLine=v);
+  toggle('Leitura em kana',kana,v=>kana=v);
+  toggle('Tradução',portuguese,v=>portuguese=v);
+  function renderLines(){
+   passage.replaceChildren();
+   passage.classList.toggle('segmented',byLine);
+   const blocks=byLine?lines:[[0,1,2].map(n=>lines.map(row=>row[n]).join(n===2?' ':''))];
+   blocks.forEach(([text,reading,pt],i)=>{
+    const line=div('historyLine',jp('p','jpStory',text));
+    if(kana)line.append(jp('p','kanaStory',reading));
+    if(portuguese)line.append(el('p','translatedStory',pt));
+    if(byLine){
+     const b=btn('Cartão da frase',()=>{
+      returnLine=i;card([text,reading,pt,'','','História do Brasil · '+name]);
+     },'storyCard','anki');
+     b.setAttribute('aria-label','Cartão da frase '+(i+1));line.append(b);
+    }
+    passage.append(line);
+   });
+  }
+  renderLines();
+  const note=el('aside','speechNote'),citation=el('a','',source+' ↗');
+  note.append(el('strong','','Na fala'),jp('h3','',expression),el('p','',explanation));
+  citation.href=url;citation.target='_blank';citation.rel='noopener noreferrer';
+  const prev=btn('Anterior',()=>go(period-1)),next=period<historia.length-1?primary('Próximo capítulo',()=>go(period+1)):primary('Voltar ao início',()=>go(0));
+  prev.disabled=period===0;
+  book.replaceChildren(header,tools,passage,note,div('source',el('span','muted','Fonte histórica'),citation),act(prev,next));
+ }
+ draw();
+}
+
 function lookup(word,example=null){
  context=example;setPage('dictionary',word);showCount=18;
  const stats=div('smallprint'),chips=div('chips');
@@ -152,6 +228,10 @@ function card(values){
  let deck,model,names=[],mapping=[],seq=0,sent=false,busy=false;
  const choices=['Ignorar',...fields,'Verso completo','Palavra e leitura'];
  controls.append(muted('Conexão local via AnkiConnect no computador.'),setup,keyDetails,act(connect),stage,el('h3','','Prévia dos campos'),preview,notice,act(send,download));
+ if(origin==='brasil')studio.append(btn('Voltar à leitura',()=>{
+  readBrazil();const line=studio.querySelectorAll('.storyCard')[returnLine];
+  line?.focus({preventScroll:true});line?.closest('.historyLine').scrollIntoView({block:'center'});
+ },'btn back'));
  if(origin==='dictionary')studio.append(btn('Voltar à consulta',()=>lookup(prior,previousContext),'btn back'));
  studio.append(div('columns',form,controls));
  function content(name){
@@ -379,4 +459,6 @@ async function drawPage(chosen){
  if(paths.length)display(paths.length);reset();
  const observer=new MutationObserver(paint);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});cleanup=()=>{stop();observer.disconnect()}
 }
+if(location.hash===historyHash)readBrazil();
+window.addEventListener('hashchange',()=>{if(location.hash===historyHash&&page!=='brasil')readBrazil()});
 })();

@@ -2,6 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
  dictionary:'M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19q0-2 2-2h13M8 13l3-7 3 7m-5-2h4',
  pen:'M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM4 16l4 4',
  anki:'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z',
@@ -124,16 +125,41 @@ function section(isSaved){
 $('saved').onclick=()=>section(true);$('library').onclick=()=>section(false);$('reset').onclick=()=>section(onlySaved);
 $('more').onclick=()=>{const old=limit;limit+=24;render(false);$('items').children[old]?.querySelector('.term').focus({preventScroll:true})};
 input.oninput=()=>render();$('erase').onclick=()=>{input.value='';render();input.focus()};
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName)&&!dialog.open&&document.activeElement!==input&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();input.focus()}});
-let returnId;
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName)&&!dialog.open&&input.offsetWidth&&document.activeElement!==input&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();input.focus()}});
+// Only our own background is inert. Extension popups are separate document nodes.
+const background = document.querySelectorAll('body > :is(header,main,footer,.skip)');
+const shade=$('shade');
+let returnId,opener;
+function lockPage(locked){
+ for(const part of background)part.inert=locked;
+ shade.hidden=!locked;
+}
 function modal(tag,title,japanese=false){
  $('meta').replaceChildren(tag);body.replaceChildren();
  const h=japanese?jp('h2','jp',title):el('h2','',title);h.id='modalTitle';body.append(h);
- if(!dialog.open)dialog.showModal();dialog.scrollTop=0;$('close').focus({preventScroll:true});
+ // A modal in the browser's top layer would cover Yomitan, regardless of z-index.
+ if(!dialog.open){
+  opener=document.activeElement;
+  dialog.show();
+  lockPage(true);
+ }
+ dialog.scrollTop=0;$('close').focus({preventScroll:true});
 }
 $('close').onclick=()=>dialog.close();
-dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close()});
-dialog.onclose=()=>{if(returnId)document.querySelector('[data-open="'+returnId+'"]')?.focus({preventScroll:true});returnId=null};
+shade.onclick=()=>dialog.close();
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&dialog.open&&!event.defaultPrevented&&!event.isComposing&&
+    (dialog.contains(event.target)||event.target===document.body)){
+  event.preventDefault();dialog.close();
+ }
+});
+dialog.onclose=()=>{
+ if(dialog.open)return;
+ lockPage(false);
+ const target=returnId?document.querySelector('[data-open="'+returnId+'"]'):opener;
+ if(target?.isConnected&&target.getClientRects().length)target.focus({preventScroll:true});
+ opener=returnId=null;
+};
 function actionRow(...buttons){const row=el('div','actions');row.append(...buttons);body.append(row);return row}
 function explain(a,example,host=body){
  const [text,reading,pt,parts]=example;
@@ -261,7 +287,7 @@ $('progress').onclick=()=>{
   row.append(badge(all[0]),el('span','',n+' de '+all.length));body.append(row,meter);
  }
  body.append(el('p','muted','Abra uma aula e marque como estudada para atualizar seu progresso neste navegador.'));
- actionRow(button('Ver pendentes',()=>{dialog.close();section(false);status='new';render()},'btn primary'));
+ actionRow(button('Ver pendentes',()=>{dialog.close();$('library').click();status='new';render()},'btn primary'));
 };
 $('info').onclick=()=>{
  modal('Bunpō','Sobre a biblioteca');

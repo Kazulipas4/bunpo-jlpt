@@ -8,15 +8,16 @@
 <meta name="description" content="Aprenda gramática japonesa do JLPT N5 ao N2 com exemplos em japonês, leituras, traduções e análises em português.">
 <title>Bunpō · Gramática japonesa</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=4">
 <script src="aulas.js" defer></script>
 <script src="frases-n5.js?v=3" defer></script>
 <script src="frases-n4.js?v=3" defer></script>
 <script src="frases-n3.js?v=3" defer></script>
 <script src="frases-n2.js?v=3" defer></script>
-<script src="app.js?v=3" defer></script>
-<link rel="stylesheet" href="estudo.css?v=3">
-<script src="estudo.js?v=2.1" defer></script>
+<script src="app.js?v=4" defer></script>
+<link rel="stylesheet" href="estudo.css?v=4">
+<script src="brasil.js?v=4" defer></script>
+<script src="estudo.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#biblioteca">Pular para as estruturas</a>
@@ -26,6 +27,7 @@
 <button id="library" aria-current="page" data-icon="book">Gramática</button>
 <button id="dictionary" data-icon="dictionary">Dicionário</button>
 <button id="kanji" data-icon="pen">Kanji</button>
+<button id="brasil" data-icon="globe" aria-label="Brasil · História do Brasil">Brasil</button>
 <button id="anki" data-icon="anki">Anki</button>
 <button id="practice" data-icon="cards">Praticar</button>
 <button id="saved" data-icon="bookmark">Salvos</button>
@@ -55,6 +57,7 @@
 </section>
 </main>
 <footer class="wrap"><span>Bunpō · 日本語文法</span><a href="dados/creditos.txt" target="_blank" rel="noopener">JMdict · KanjiVG · Créditos</a><button id="info">Sobre o conteúdo e a privacidade</button></footer>
+<div id="shade" aria-hidden="true" hidden></div>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="modalHead"><div id="meta"></div><button id="close" class="round" aria-label="Fechar" data-icon="close"></button></div><div id="body"></div></dialog>
 <div class="toast" role="status" hidden></div>
 </body></html>
