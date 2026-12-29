@@ -2,7 +2,6 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
- globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
  dictionary:'M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19q0-2 2-2h13M8 13l3-7 3 7m-5-2h4',
  pen:'M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM4 16l4 4',
  anki:'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z',

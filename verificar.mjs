@@ -66,21 +66,5 @@ for(const [kanji,strokes] of Object.entries(paths)){
 }
 console.log({grafias:names.size,pares:readings.size,kanji:Object.keys(paths).length});
 
-const chapters=JSON.parse(read('brasil.js').split('const historia = ')[1].replace(/;\s*$/,''));
-assert.equal(chapters.length,10);
-let lineCount=0;
-for(const [period,chapter,jp,lines,phrase,note,source,link] of chapters){
- assert([period,chapter,jp,phrase,note,source].every(x=>x.trim()));
- assert.equal(new URL(link).protocol,'https:');
- assert(lines.length>=5);
- for(const [text,reading,translation] of lines){
-  assert(text&&translation&&reading,chapter);
-  assert.match(reading,/^[ぁ-ゖー「」、。・？]+$/u);
-  assert.equal(text.replace(/[^。、？]/g,''),reading.replace(/[^。、？]/g,''));
-  assert(!examples.has(text),text);examples.add(text);
-  lineCount++;
- }
-}
 assert(!read('app.js').includes('.showModal('),'A camada modal impede o uso do Yomitan');
-assert(html.includes('id="shade"')&&html.includes('id="brasil"'));
-console.log({chapters:chapters.length,lines:lineCount});
+assert(html.includes('id="shade"'));
