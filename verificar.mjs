@@ -25,7 +25,7 @@ for(const lesson of data){
 for(const l of '5432')assert(counts[l]>0);
 const html=read('index.html');
 for(const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
- if(!link.startsWith('#')&&link!=='./') assert(readFileSync(new URL(link,root)).length>0);
+ if(!link.startsWith('#')&&link!=='./') assert(readFileSync(new URL(link.split('?')[0],root)).length>0);
 }
 console.log({counts,lessons:ids.size,examples:examples.size,parts});
 
