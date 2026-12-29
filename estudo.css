@@ -60,3 +60,24 @@ details p{margin:9px 0}.sample{font-size:1.18rem}
 @media(max-width:520px){nav{gap:2px;width:100%;display:flex;justify-content:space-between}nav button{font-size:.75rem;letter-spacing:-.25px}nav button svg{width:19px}.hero.compact p{max-width:70%}}
 @media(max-width:360px){nav{display:grid;height:99px;grid-template-columns:repeat(3,1fr)}nav button{flex-direction:row}.pair{grid-template-columns:1fr;gap:0}}
 .back{margin-bottom:18px}
+
+.exampleTabs,.verbTools{display:flex;gap:6px;flex-wrap:wrap}
+.exampleTabs{padding:4px;background:var(--tint);border-radius:13px;margin-bottom:16px}
+.exampleTabs .btn{font-size:.92rem;padding:6px 9px;flex:1 1 auto;background:transparent;color:var(--muted);border-color:transparent;line-height:1.25}
+.exampleTabs .btn:hover{color:var(--ink);border-color:var(--line)}
+.exampleTabs [aria-pressed=true]{background:var(--primary);color:var(--on)}
+.exampleTabs [aria-pressed=true]:hover{color:var(--on)}
+.tenseNote{margin:16px 0;padding:13px 16px;border-left:3px solid var(--accent);background:var(--hero);border-radius:0 12px 12px 0}
+.tenseNote h3{color:var(--accent);margin:0 0 4px;font-size:.93rem}
+#body .tenseNote p{margin:0}
+.verbLab{border:1px solid var(--line);border-radius:12px;margin:17px 0;overflow:hidden}
+.verbLab summary{cursor:pointer;padding:13px 15px;background:var(--tint);font-weight:600}
+.verbLab summary:focus-visible{outline-offset:-4px}
+.verbLab>p,.verbTools,.verbGrid{padding:0 15px;margin-top:12px}
+.verbTools select{flex:1 1 160px;appearance:auto;padding:10px 8px;min-width:0;margin-top:0}
+.verbGrid>div{padding:11px 0;border-top:1px solid var(--line)}
+.verbGrid strong{font-size:.82rem;color:var(--muted)}
+.verbGrid [lang=ja]{font-size:1.15rem;line-height:1.65}
+.verbGrid span{font-size:.92rem}
+#body .sentence,#body .reading,.tenseNote{overflow-wrap:anywhere}
+@media(max-width:500px){.exampleTabs{gap:2px}.exampleTabs .btn{font-size:.82rem;padding:5px 6px}.line .piece{width:40%}.verbLab summary{font-size:.95rem}}

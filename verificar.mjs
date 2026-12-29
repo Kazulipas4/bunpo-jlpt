@@ -5,7 +5,21 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const data=JSON.parse(read('aulas.js').replace(/^const aulas = /,'').replace(/;\s*$/,''));
 const clean=s=>s.replace(/[、。？！「」『』…・！？，\s]/g,'');
 const ids=new Set(),terms=new Set(),examples=new Set(),counts={};
-let parts=0;
+let parts=0, annotated=0;
+const extra={};
+for(const l of '5432'){
+ const raw=read('frases-n'+l+'.js');
+ assert(raw.startsWith('const extras'+l+' = '));
+ const set=JSON.parse(raw.split(' = ').slice(1).join(' = ').replace(/;\s*$/,''));
+ for(const [k,v] of Object.entries(set)){
+  assert.equal(k[1],l);
+  assert.equal(v.length,2,k);
+  assert(v.every(e=>e.length===5&&e[4]?.trim().length>=24&&e[3].length>=3),k);
+  assert(v[0][0].length>=v[1][0].length&&v[0][0].length>=15,k+' '+v[0][0]);
+  extra[k]=v;
+ }
+}
+assert.equal(Object.keys(extra).length,data.length);
 for(const lesson of data){
  const {id,level,term,romaji,meaning,pattern,note}=lesson;
  assert.ok([id,level,term,romaji,meaning,pattern,note].every(s=>s?.trim()),term);
@@ -13,6 +27,10 @@ for(const lesson of data){
  assert(!ids.has(id)&&!terms.has(term),term);
  ids.add(id);terms.add(term);counts[level]=(counts[level]||0)+1;
  assert(lesson.examples.length>0);
+ assert(extra[id],id);
+ assert(extra[id][0][0].length>lesson.examples[0][0].length,id);
+ lesson.examples.push(...extra[id]);
+ annotated+=extra[id].length;
  for(const [jp,kana,pt,chunks] of lesson.examples){
   assert(jp&&kana&&pt&&chunks.length>=3,term);
   assert(!examples.has(jp),jp);examples.add(jp);
@@ -27,7 +45,7 @@ const html=read('index.html');
 for(const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
  if(!link.startsWith('#')&&link!=='./') assert(readFileSync(new URL(link.split('?')[0],root)).length>0);
 }
-console.log({counts,lessons:ids.size,examples:examples.size,parts});
+console.log({counts,lessons:ids.size,examples:examples.size,annotated,parts});
 
 import {gunzipSync} from 'node:zlib';
 const dictionary=JSON.parse(read('dados/lexico.json'));
