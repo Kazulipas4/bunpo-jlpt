@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Aprenda gramática japonesa do JLPT N5 ao N2 com exemplos em japonês, leituras, traduções e análises em português.">
+<title>Bunpō · Gramática japonesa</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="estilo.css">
+<script src="aulas.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#biblioteca">Pular para as estruturas</a>
+<header><div class="wrap bar">
+<a class="brand" href="./" aria-label="Bunpō, início"><img src="icon.svg" width="42" height="40" alt="">Bunpō</a>
+<nav aria-label="Seções">
+<button id="library" aria-current="page" data-icon="book">Gramática</button>
+<button id="practice" data-icon="cards">Praticar</button>
+<button id="saved" data-icon="bookmark">Salvos</button>
+</nav>
+<div class="tools"><button id="mode" class="round" aria-label="Tema escuro" data-icon="moon"></button><button id="progress" data-icon="bars">Progresso</button></div>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+<div class="kicker" lang="ja">日本語文法</div>
+<h1 id="title">Gramática japonesa</h1>
+<p id="intro">Do JLPT N5 ao N2, com exemplos explicados passo a passo.</p>
+<div class="search" role="search"><span data-icon="search"></span>
+<input id="query" aria-label="Buscar por gramática, tradução ou rōmaji" placeholder="Buscar em japonês, português ou rōmaji..." type="search" maxlength="100" autocomplete="off" spellcheck="false">
+<kbd>/</kbd><button id="erase" class="round" aria-label="Limpar busca" data-icon="close" hidden></button></div>
+</div></section>
+<section id="biblioteca" class="wrap" aria-label="Biblioteca de gramática">
+<div class="controls">
+<div id="levels" role="group" aria-label="Nível do JLPT"></div>
+<div class="options">
+<button id="filters" data-icon="filter">Filtros</button>
+<div class="view" role="group" aria-label="Visualização"><button aria-label="Grade" id="grid" data-icon="grid" aria-pressed="true"></button><button aria-label="Lista" id="list" data-icon="list" aria-pressed="false"></button></div></div>
+</div>
+<div class="summary"><span id="count" aria-live="polite"></span><button id="reset" hidden>Limpar filtros</button></div>
+<div id="items"></div><button class="more" id="more" hidden>Mostrar mais</button>
+<noscript>Ative o JavaScript para consultar as aulas e praticar.</noscript>
+</section>
+</main>
+<footer class="wrap"><span>Bunpō · 日本語文法</span><button id="info">Sobre o conteúdo e a privacidade</button></footer>
+<dialog id="dialog" aria-labelledby="modalTitle"><div class="modalHead"><div id="meta"></div><button id="close" class="round" aria-label="Fechar" data-icon="close"></button></div><div id="body"></div></dialog>
+<div class="toast" role="status" hidden></div>
+</body></html>
