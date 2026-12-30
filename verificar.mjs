@@ -236,6 +236,9 @@ const browser=createContext({crypto:webcrypto,TextEncoder,TextDecoder,btoa,atob,
 const accounts=runInContext(read('perfil.js')+'\nprofiles',browser);
 duelContext.profiles=accounts;
 const namedGame={level:3,mode:'w',count:5,seed:'f0000001',first:'01320',second:'02103',host:'山田 太郎',guest:'はるか'};
+assert.equal(duel.parse(duel.encode({...namedGame,second:'',guest:''})).host,namedGame.host);
+assert.equal(duel.parse(duel.encode({...namedGame,host:'',guest:'花子'})).guest,'花子');
+assert.equal(duel.parse(duel.encode({...namedGame,host:'<script>'})),null);
 assert.equal(duel.parse(duel.encode(namedGame)).guest,namedGame.guest);
 assert.equal(duel.parse(duel.encode(namedGame)).host,namedGame.host);
 assert.equal(duel.parse(duel.encode(namedGame)+'~other'),null);

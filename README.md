@@ -21,3 +21,11 @@ São 553 tópicos, 1.679 exemplos e 6.383 trechos comentados em português. Os n
 - Clique em um cartão para abrir a aula. O marcador guarda o tópico em **Salvos**. Use **Marcar como estudado** para atualizar o progresso.
 - Em **Praticar**, escolha o conteúdo e a duração da rodada. Depois de responder, confira a tradução e a análise de cada trecho. Você pode refazer as questões que errou.
 - Os favoritos, o progresso e as preferências ficam no navegador atual. Limpar os dados do site apaga essas informações.
+
+## Perfis e competições
+
+Os perfis são opcionais e ficam no armazenamento local do navegador. Os dados do perfil são criptografados com AES-GCM usando uma chave derivada da senha com PBKDF2-SHA-256. Não há servidor de contas nem recuperação de senha. Exporte uma cópia protegida para transferir o perfil.
+
+Nas competições, o nome do perfil preenche o campo de nome automaticamente. Visitantes também podem escolher um nome. Os nomes são exibidos aos participantes e não representam identidades verificadas.
+
+As salas ao vivo usam um broker MQTT público com mensagens criptografadas no navegador. O convite contém a chave da sala. Compartilhe-o apenas com o oponente. O anfitrião controla a partida, portanto a pontuação ainda não tem validação independente no servidor.
