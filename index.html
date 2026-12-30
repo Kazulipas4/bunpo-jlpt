@@ -16,17 +16,20 @@
 <script src="frases-n4.js?v=3" defer></script>
 <script src="frases-n3.js?v=3" defer></script>
 <script src="frases-n2.js?v=3" defer></script>
-<script src="app.js?v=11" defer></script>
+<script src="pesquisa.js?v=12" defer></script>
+<script src="app.js?v=12" defer></script>
 <link rel="stylesheet" href="estudo.css?v=6">
 <script src="japao.js?v=6" defer></script>
 <link rel="stylesheet" href="escrita.css?v=7">
-<script src="escrita.js?v=9" defer></script>
+<script src="escrita.js?v=12" defer></script>
 <link rel="stylesheet" href="kana.css?v=7">
 <script src="kana.js?v=9" defer></script>
 <link rel="stylesheet" href="anki.css?v=8">
-<script src="estudo.js?v=10" defer></script>
+<script src="kanjis.js?v=12" defer></script>
+<script src="estudo.js?v=12" defer></script>
 <link rel="stylesheet" href="language.css?v=9">
 <link rel="stylesheet" href="studio.css?v=11">
+<link rel="stylesheet" href="kanjis.css?v=12">
 </head>
 <body>
 <a class="skip" href="#biblioteca">Pular para as estruturas</a>
@@ -37,6 +40,7 @@
 <button id="library" aria-current="page" data-icon="book">Gramática</button>
 <button id="kanaTab"><span lang="ja" aria-hidden="true">あ</span>Kana</button>
 <button id="dictionary" data-icon="dictionary">Dicionário</button>
+<button id="kanjis"><span lang="ja" aria-hidden="true">漢</span><span id="catalogLabel"></span></button>
 <button id="kanji" data-icon="pen">Escrita</button>
 <button id="japao" data-icon="globe" aria-label="Japão · História e relações com o Brasil">Japão</button>
 <span class="navLabel" id="reviewNav"></span>
@@ -71,6 +75,7 @@
 <div class="view" role="group" aria-label="Visualização"><button aria-label="Grade" id="grid" data-icon="grid" aria-pressed="true"></button><button aria-label="Lista" id="list" data-icon="list" aria-pressed="false"></button></div></div>
 </div>
 <div class="summary"><span id="count" aria-live="polite"></span><button id="reset" hidden>Limpar filtros</button></div>
+<div id="searchLinks" hidden></div>
 <div id="items"></div><button class="more" id="more" hidden>Mostrar mais</button>
 <noscript>Ative o JavaScript para consultar as aulas e praticar.</noscript>
 </section>

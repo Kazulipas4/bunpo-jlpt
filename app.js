@@ -137,9 +137,13 @@ for(const n of ['',...levels]){
 function render(reset=true){
  updateStatus();
  if(reset)limit=24;
- const q=norm(input.value.trim());
- results=aulas.filter(a=>(!level||a.level===level)&&(!onlySaved||saved.has(a.id))&&(!status||(status==='done'?done.has(a.id):!done.has(a.id)))&&(!q||a.index.includes(q)||(q==='wo'&&a.term==='を')));
- const rank=a=>a.key===q||a.roman===q?0:a.key.startsWith(q)||a.roman.startsWith(q)?1:a.key.includes(q)||a.roman.includes(q)?2:3;
+ const raw=input.value.trim().normalize('NFKC');
+ const filter=raw.match(/^(?:jlpt\s*)?n([2-5])(?:\s+|$)/i);
+ const phrase=raw.slice(filter?.[0].length||0).replace(/[。！？?!]/g,'');
+ const q=norm(phrase),reading=phrase.length>1?jpSearch.reading(phrase):'';
+ const parts=phrase.split(/\s+/).filter(Boolean).map(norm);
+ results=aulas.filter(a=>(!filter||filter[1]===a.level)&&(!level||a.level===level)&&(!onlySaved||saved.has(a.id))&&(!status||(status==='done'?done.has(a.id):!done.has(a.id)))&&(!q||a.index.includes(q)||(reading&&a.index.includes(reading))||(parts.length>1&&parts.every(v=>a.index.includes(v)))||(q==='wo'&&a.term==='を')));
+ const rank=a=>a.key===q||a.roman===q||a.key===reading?0:a.key.startsWith(q)||a.roman.startsWith(q)?1:a.key.includes(q)||a.roman.includes(q)?2:3;
  if(order==='abc')results.sort((a,b)=>a.romaji.localeCompare(b.romaji,'en'));
  else if(q)results.sort((a,b)=>rank(a)-rank(b));
  for(const b of $('levels').children)pressed(b,b.dataset.l===level);
@@ -148,6 +152,10 @@ function render(reset=true){
  $('count').replaceChildren(el('strong','',results.length),results.length===1?L10n(' estrutura'):L10n(' estruturas'));
  $('items').replaceChildren(...results.slice(0,limit).map(card));
  $('more').hidden=limit>=results.length;
+ const jump=$('searchLinks');
+ jump.hidden=!q;jump.replaceChildren();
+ if(q)jump.append(button(L10n('Dicionário'),()=>window.bunpo.lookup(phrase),'chip','dictionary'),
+   button(copy('Kanjis','Kanji','汉字'),()=>window.bunpo.atlas(phrase),'chip','pen'));
  if(!results.length){
   const empty=el('div','empty'),none=onlySaved&&!saved.size;
   empty.append(el('h2','',none?L10n('Seus salvos ficam aqui'):L10n('Nenhuma estrutura encontrada')),el('p','',none?L10n('Use o marcador no canto de cada cartão para guardar uma aula.'):L10n('Experimente outra palavra ou remova os filtros.')),button(none?L10n('Explorar gramática'):L10n('Limpar filtros'),()=>section(none?false:onlySaved),'btn primary'));

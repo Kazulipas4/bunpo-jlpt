@@ -18,11 +18,13 @@ for(const chapter of historia){
 const examples=aulas.flatMap(a=>a.examples);
 let page='library',worker,serial=0,delay,context=null,cleanup=()=>{},showCount=18;
 const hero=document.querySelector('.hero'),nav=document.querySelector('nav');
+const tr=(pt,en,zh)=>uiLang==='pt'?pt:bilingual(en,zh);
 const pages={
+ kanjis:kanjiLibrary.page,
  kana:['仮名',L10n('Hiragana e katakana'),L10n('Toque em um kana para ouvir o som e treinar a escrita.'),''],
  japao:['日本の歴史',L10n('Japão e Brasil'),L10n('História e relações entre os dois países em japonês falado.'),''],
- dictionary:['辞書',L10n('Dicionário'),L10n('Japonês e português brasileiro · Busque também formas conjugadas.'),L10n('Ex.: 食べました, ねこ ou amizade')],
- kanji:['書き方',L10n('Escrita de kanji'),L10n('Observe o movimento e pratique no seu ritmo.'),L10n('Digite um kanji ou uma palavra, como 日本語')],
+ dictionary:['辞書',L10n('Dicionário'),L10n('Japonês e português brasileiro · Busque também formas conjugadas.'),tr('Ex.: 食べました, neko, ねこ ou amizade','Try 食べました, neko, ねこ or friend','试试 食べました、neko、ねこ 或 朋友')],
+ kanji:['書き方',L10n('Escrita de kanji'),L10n('Observe o movimento e pratique no seu ritmo.'),tr('Kanji, palavra, leitura ou significado…','Kanji, word, reading or meaning…','汉字、词语、读音或含义…')],
  anki:['暗記',L10n('Cartões do Anki'),L10n('Busque em japonês ou português e escolha uma sugestão para preencher o cartão.'),'']
 };
 const routeHashes=['#japao','#japao-brasil','#escrita','#kana','#katakana','#anki'];
@@ -30,10 +32,10 @@ function fragment(hash){
  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function setPage(name,q=''){
- if(name==='dictionary'||name==='saved')fragment('#'+name);
+ if(name==='dictionary'||name==='saved'||name==='kanjis')fragment('#'+name);
  else if(name==='anki')fragment('#anki');
  else if(name==='kanji')fragment('#escrita');
- else if(name!=='japao'&&name!=='kana'&&(routeHashes.includes(location.hash)||['#saved','#dictionary'].includes(location.hash)))fragment('');
+ else if(name!=='japao'&&name!=='kana'&&(routeHashes.includes(location.hash)||['#saved','#dictionary','#kanjis'].includes(location.hash)))fragment('');
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
  page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');hero.classList.toggle('kanaHero',name==='kana');hero.classList.toggle('ankiHero',name==='anki');const tool=pages[name];
@@ -49,13 +51,19 @@ function setPage(name,q=''){
  $('title').textContent=tool[1];$('intro').textContent=tool[2];
  function refresh(){document.querySelector('kbd').hidden=!!input.value;$('erase').hidden=!input.value}
  input.oninput=e=>{
-  refresh();if(e?.isComposing)return;
+  refresh();if(e?.isComposing||page==='kanjis')return;
   context=null;showCount=18;clearTimeout(delay);serial++;
   delay=setTimeout(()=>{if(page==='dictionary')search();if(page==='kanji')drawPage()},200);
  };
- $('erase').onclick=()=>{input.value='';input.oninput();input.focus()};refresh();
+ $('erase').onclick=()=>{input.value='';input.dispatchEvent(new Event('input'));input.focus()};refresh();
  window.scrollTo(0,0);
 }
+function atlas(initial){
+ setPage('kanjis',initial??kanjiLibrary.state.text);
+ cleanup=kanjiLibrary.mount({studio,input,lookup,card,strokes,openDictionary:lookup},initial);
+}
+window.bunpo.atlas=atlas;
+$('kanjis').onclick=()=>atlas();
 for(const name of ['library','saved'])$(name).onclick=()=>setPage(name);
 $('dictionary').onclick=()=>lookup('');
 let lastCharacter='水',writingLine=null;
@@ -185,7 +193,7 @@ function queryLexicon(text,limit,phrase,result,fail){
   if(id===serial)fail();
  }
  try{
-  worker??=new Worker('busca.js?v=10&lang='+uiLang);
+  worker??=new Worker('busca.js?v=12&lang='+uiLang);
   worker.onmessage=({data})=>{
    if(data.error)return failure();
    if(id===serial&&data.id===id)result(data);
@@ -218,7 +226,7 @@ function showRows(rows,count,loading=false){
    entry.append(more);
   }
   const controls=act(primary('Anki',edit,'anki'));
-  if(chars.length)controls.append(btn(L10n('Escrever'),()=>write(w),'btn','pen'));
+  if(chars.length)controls.append(btn($('catalogLabel').textContent,()=>atlas(w),'btn'),btn(L10n('Escrever'),()=>write(w),'btn','pen'));
   entry.append(controls);box.append(entry);
  }
  if(count>rows.length)box.append(btn(L10n('Mostrar mais'),()=>{showCount+=24;search()},'more'));
@@ -515,7 +523,7 @@ function card(values){
 window.bunpo.card=card;
 let localPaths;
 async function strokes(c){
- localPaths??=await (await fetch('dados/kanji.json')).json();
+ localPaths??=await (await fetch('dados/kanji.json?v=12')).json();
  if(localPaths[c])return localPaths[c];
  const code=c.codePointAt(0).toString(16).padStart(5,'0');
  const res=await fetch('https://raw.githubusercontent.com/KanjiVG/kanjivg/9b39713b8901dbd8ac7fc69d27935168e3e44553/kanji/'+code+'.svg',{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(9000)});
@@ -529,7 +537,7 @@ async function strokes(c){
 function write(text,line=null){writingLine=line;setPage('kanji',text);drawPage()}
 async function drawPage(chosen){
  cleanup();cleanup=()=>{};
- const id=++serial,chars=[...new Set(input.value.match(/\p{Script=Han}/gu)||[])],c=chosen||chars[0]||'日';
+ const id=++serial,chars=[...new Set(input.value.match(/\p{Script=Han}/gu)||[])];
  const pending=muted(L10n('Carregando os traços…'));
  const top=[];
  if(writingLine!==null)top.push(btn(L10n('Voltar à leitura'),()=>{
@@ -538,18 +546,38 @@ async function drawPage(chosen){
   target?.querySelector('.trainLine')?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
  },'btn back'));
  studio.replaceChildren(...top,pending);
- const isUnknown=input.value.trim()&&!chars.length;
+ const text=input.value.trim();
+ let all=[];
+ try{all=await kanjiLibrary.load()}catch{}
+ if(id!==serial)return;
+ if(text&&!chars.length){
+  const hits=all.length?kanjiLibrary.matches(text):[];
+  if(!hits.length){
+   pending.replaceWith(div('empty',title(L10n('Nenhum resultado')),muted(tr('Tente escola, mizu ou uma palavra em japonês.','Try school, mizu or a Japanese word.','试试学校、mizu 或日语词语。')),btn(L10n('Dicionário'),()=>lookup(text),'btn')));
+   return;
+  }
+  chars.push(...hits.slice(0,12).map(x=>x.c));
+ }
+ const c=chosen||chars[0]||lastCharacter;
+ const item=all.find(x=>x.c===c);
+ if(item&&!inkWords.has(c))inkWords.set(c,[c,(item.kun[0]||item.on[0]||'').replace('.',''),item.gloss]);
  lastCharacter=c;
  let paths=[];
  try{paths=await strokes(c)}catch{}
  if(id!==serial)return;
  pending.remove();
- cleanup=mountWriting({studio,c,paths,chars,isUnknown,choose:(ch,replace=false)=>{
+ cleanup=mountWriting({studio,c,paths,chars,isUnknown:false,choose:(ch,replace=false)=>{
   clearTimeout(delay);
   if(replace||!chars.includes(ch))input.value=ch;
   document.querySelector('kbd').hidden=!!input.value;$('erase').hidden=!input.value;
   drawPage(ch);
  },lookup,card});
+ if(item){
+  const info=kanjiLibrary.readings(item);
+  const link=btn('N'+item.level+' · '+$('catalogLabel').textContent,()=>atlas(c),'chip');
+  info.append(link);studio.querySelector('.inkWork').before(info);
+  studio.append(kanjiLibrary.vocabulary(item,lookup,card));
+ }
 }
 let lastScript=0;
 function kanaPage(script){
@@ -561,7 +589,8 @@ function kanaPage(script){
 $('kanaTab').onclick=()=>kanaPage(lastScript);
 function handleRoute(){
  const target=routeHashes.indexOf(location.hash);
- if(location.hash==='#dictionary')lookup('');
+ if(location.hash==='#kanjis')atlas();
+ else if(location.hash==='#dictionary')lookup('');
  else if(location.hash==='#saved')setPage('saved');
  else if(target===5)card([]);
  else if(target>=3)kanaPage(target-3);

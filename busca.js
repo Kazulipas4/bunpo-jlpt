@@ -1,5 +1,6 @@
 "use strict";
 importScripts('formas.js');
+importScripts('pesquisa.js?v=12');
 const requested=new URL(self.location.href).searchParams.get('lang');
 const locale=['en','zh'].includes(requested)?requested:'pt';
 // Prefer common neutral forms when several verbs share their first gloss.
@@ -10,11 +11,16 @@ const latin=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 let latest,loaded=0,total=22;
 function query(){
  if(!latest)return;
- const {text,id,limit}=latest,ja=/[\u3041-\u30ff\u3400-\u9fff々]/.test(text),q=ja?kana(text):latin(text);
+ const {text,id,limit}=latest;
+ const raw=text.normalize('NFKC').trim().replace(/[。、！？!?]+$/g,'');
+ const ja=/[ぁ-ヿ㐀-鿿々]/.test(raw);
+ const q=ja?kana(raw).replace(/\s/g,''):jpSearch.plain(raw);
+ if(!q){postMessage({id,loaded,total,count:0,rows:[]});return}
+ const reading=ja?q:jpSearch.reading(raw);
  const forms=new Map();
- if(ja)for(const [tag,end,suffix,label] of rules){
-  if(!q.endsWith(suffix))continue;
-  const root=q.slice(0,-suffix.length)+end;
+ if(reading)for(const [tag,end,suffix,label] of rules){
+  if(!reading.endsWith(suffix))continue;
+  const root=reading.slice(0,-suffix.length)+end;
   if(!forms.has(root))forms.set(root,[]);
   forms.get(root).push([tag,label]);
  }
@@ -22,25 +28,29 @@ function query(){
  for(const d of db){
   const [w,k,pos,rank,g,k1,k2,pt]=d;
   let score=0,note='';
-  if(ja){
-   if(k1===q)score=100;
-   else if(k2===q)score=94;
+  if(reading){
+   if(k1===reading)score=100;
+   else if(k2===reading)score=100;
    else{
     const opts=forms.get(k1)||forms.get(k2);
     const form=opts?.find(([tag])=>(' '+pos+' ').includes(' '+tag+' '));
     if(form){score=91;note=form[1]}
-    else if(latest.phrase&&q.startsWith(k1)&&k1.length>0){score=71+Math.min(18,k1.length);note='início do trecho'}
-    else if(k1.startsWith(q)||k2.startsWith(q))score=70;
-    else if(k1.includes(q)||k2.includes(q))score=40;
+    else if(latest.phrase&&reading.startsWith(k1)&&k1.length>0){score=71+Math.min(18,k1.length);note='início do trecho'}
+    else if(k1.startsWith(reading)||k2.startsWith(reading))score=70;
+    else if(ja&&(k1.includes(q)||k2.includes(q)))score=40;
    }
-  }else{
+  }
+  if(!ja&&pt.includes(q)){
    const idx=pt.indexOf(q);
-   if(idx<0)continue;
+   const readingScore=score;
    // Uma tradução com sinônimos também pode corresponder ao termo inteiro.
-   if(pt===q||locale==='en'&&pt.startsWith(q+' • ')||latest.suggest&&(pt.startsWith(q+' ou ')||pt.startsWith(q+' • ')||pt.startsWith(q+', ')))score=100;
+   if(pt===q||(pt.startsWith(q+' ou ')||pt.startsWith(q+' • ')||pt.startsWith(q+', ')))score=100;
    else if(idx===0)score=/[ ,•.]/.test(pt[q.length])?93:78;
    else if(pt.includes('• '+q)||pt.includes(', '+q))score=72;
    else if(idx>0)score=pt.includes(' '+q)?55:33;
+   if(score===100&&beginnerForms.has(w))score++;
+   if(score>readingScore)note='';
+   score=Math.max(score,readingScore);
   }
   if(locale==='zh'&&ja&&pt.includes(q)){
    score=Math.max(score,pt===q?100:pt.startsWith(q)?92:52);
@@ -59,7 +69,7 @@ async function get(file){
  const raw=bytes[0]===31?new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))):new Response(bytes);
  for(const row of await raw.json()){
   const [w,k,,,g]=row;
-  db.push([...row,kana(w),kana(k),latin(g)]);
+  row.push(kana(w),kana(k),latin(g));db.push(row);
  }
  loaded++;
  if(loaded===1||loaded===total||loaded%5===0)query();

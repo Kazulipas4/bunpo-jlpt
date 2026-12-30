@@ -35,3 +35,38 @@ Community compilation (final.json, repository under the Unlicense). See upstream
 日中词库基于上述社区项目，提取假名读音，整理释义并修订部分常用词条。其他资料来源详见原项目。
 
 Both indexes supplement word classes and ranking with data from the Portuguese project credited above. The editable en-*.bin and zh-*.bin files contain gzipped UTF-8 JSON arrays of spelling, reading, part of speech, rank and definition. Use gzip -dc to read. See also GPL-3.txt.
+
+Kanjis N5–N2 · JLPT kanji · 日语能力考试汉字
+Leituras, contagens e glosas em inglês adaptadas de KANJIDIC © Electronic Dictionary Research and Development Group (CC BY-SA 4.0). Seleção por nível a partir de kanji-data de David Gouveia e das listas de Jonathan Waller, com sete inclusões didáticas baseadas na classificação anterior (分, 身, 的, 無, 可, 坊, 畑). Os níveis são estimativas de estudo. Glosas em português e chinês e seleção de exemplos com ajustes próprios. Vocabulário derivado dos dicionários acima, preservadas as licenças das respectivas bases. Dados editáveis em dados/jlpt.json, em ordem de nível, traços, sentidos PT/EN/ZH, on, kun, exemplos (palavra, leitura, PT, EN, ZH).
+https://github.com/davidluzgouveia/kanji-data
+https://www.tanos.co.uk/jlpt/
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Traçados adicionais do KanjiVG © Ulrich Apel e colaboradores, CC BY-SA 3.0, selecionados e reorganizados em kanji.json com adaptação das bases a seguir. O arquivo local passa a conter 989 caracteres.
+https://github.com/tabiitha/android_nihon/blob/053197b93d1b72114b5f39a4c43c74abd8b214ea/assets/data/kanjivg.json
+https://github.com/Rainblower/kanabi/blob/dab9760ad7ed0bac0a8b13ac5bf69bf9b396124c/data/kanjivg/kanji-strokes.json
+https://creativecommons.org/licenses/by-sa/3.0/
+
+kanji-data
+MIT License
+
+Copyright (c) 2019 David Gouveia
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -160,3 +160,44 @@ for(const lang of ['en','zh']){
  assert.equal(words.size,meta.headwords);
  console.log({lang,words:words.size,entries:total,localized,lessons:ids.size});
 }
+
+const kanjis=JSON.parse(read('dados/jlpt.json'));
+const totals={}, chars=Object.keys(kanjis);
+let wordsInUse=0;
+for(const [c,[level,n,pt,en,zh,on,kun,words]] of Object.entries(kanjis)){
+ assert(/^[\p{Script=Han}]$/u.test(c)&&[2,3,4,5].includes(level),c);
+ assert.equal(paths[c]?.length,n,c);
+ assert(paths[c].every(path=>/^[Mm][MmLlCcQqSsHhVvZzAaTt0-9., +\-]+$/.test(path)),c);
+ assert([pt,en,zh].every(x=>x.trim())&&(on.length||kun.length),c);
+ assert(words.length>=2&&words.every(w=>w.length===5&&w[0].includes(c)&&w.every(x=>x.trim())),c);
+ totals[level]=(totals[level]||0)+1;wordsInUse+=words.length;
+}
+assert.equal(chars.length,986);
+console.log({kanjis:chars.length,totals,wordsInUse});
+
+// Run the actual search code with local files in place of network requests.
+import {createContext,runInContext} from 'node:vm';
+const localFetch=async path=>new Response(readFileSync(new URL(path,root)));
+const catalogContext=createContext({uiLang:'pt',window:{bunpo:{}},document:{getElementById:()=>({})},fetch:localFetch});
+runInContext(read('pesquisa.js'),catalogContext);
+const kanjiCatalog=runInContext(read('kanjis.js')+'\nkanjiLibrary',catalogContext);
+await kanjiCatalog.load();
+for(const [query,c] of [['agua','水'],['みず','水'],['mizu','水'],['escola','校'],['N5 水','水'],['食べる','食']]){
+ assert.equal(kanjiCatalog.matches(query)[0]?.c,c,query);
+}
+for(const level of [2,3,4,5])assert.equal(kanjiCatalog.matches('',level).length,totals[level]);
+async function verifyWorker(lang,samples){
+ const ctx=createContext({URL,Blob,Response,DecompressionStream,Uint8Array,fetch:localFetch,
+  self:{location:{href:'https://example.test/busca.js?lang='+lang}},onmessage:null,postMessage:r=>{ctx.result=r}});
+ ctx.importScripts=file=>runInContext(read(file.split('?')[0]),ctx);
+ await runInContext(read('busca.js'),ctx);
+ for(const [text,expected] of [...samples,['neko','猫'],['tabemashita','食べる'],['食べました','食べる'],['ｶﾞｯｺｳ','学校']]){
+  ctx.onmessage({data:{text,id:1,limit:5}});
+  assert.equal(ctx.result.loaded,ctx.result.total);
+  assert.equal(ctx.result.rows[0]?.[0],expected,lang+' '+text);
+ }
+}
+await verifyWorker('pt',[['agua','水'],['gato','猫']]);
+await verifyWorker('en',[['water','水'],['eat','食べる']]);
+await verifyWorker('zh',[['朋友','友達']]);
+console.log('Buscas OK');

@@ -46,7 +46,7 @@ function checkStroke(points,line){
  if(sum/25>8||max>16)return L10n('Ajuste a curva ou a posição. Tente seguir o modelo.');
  return Math.max(1,Math.round(100-sum/25*4-Math.abs(1-len/total)*14));
 }
-function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
+function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,embedded}){
  const {button,el,jp,toast}=window.bunpo;
  const box=(cls,...nodes)=>{const x=el('div',cls);x.append(...nodes);return x};
  const signs={
@@ -74,8 +74,8 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const N=paths.length,word=inkWords.get(c);
  let next,selected,statsUpdate;
- if(kana){
-  next=kana.next;statsUpdate=kana.update;
+ if(kana||embedded){
+  next=(kana||embedded).next;statsUpdate=(kana||embedded).update;
  }else{
  const found=colecoes.findIndex(group=>group.slice(1).some(x=>x[0]===c));
  if(found>=0)inkPrefs.pack=found;
@@ -247,7 +247,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  }
  const tools=box('inkTools',undo,redo,brush,grid,replay,tip,clean);
  sheet.append(pad);practice.append(box('inkCaption',tabs,count),meter,sheet,msg,tools,result);
- const help=el('p','inkFooter',L10n('A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.')+(kana?'':L10n(' 188 modelos locais e mais via GitHub.')));
+ const help=el('p','inkFooter',L10n('A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.')+(kana?'':L10n(' 188 modelos locais e mais via GitHub.').replace('188','989')));
  studio.append(help);
  function say(text,kind=''){msg.textContent=text;msg.dataset.kind=kind}
  function renderTrace(points,color,width){
