@@ -32,11 +32,14 @@ const duelEngine=(()=>{
    return a;
   }
   const k=[],w=[],r=[],seen=new Set();
+  const levels=new Map(entries.map(item=>[item.c,item.level]));
   for(const item of entries){
    if(item.level!==game.level)continue;
    k.push({prompt:item.c,answers:item.meaningsRaw,detail:item.words[0].slice(0,2).join(' · ')});
    for(const [prompt,kana,...gloss] of item.examples){
     if(seen.has(prompt)||!/[一-龯々]/u.test(prompt))continue;
+    // Keep legacy turn links stable. Live words may use only the selected or easier kanji.
+    if(game.seconds&&Array.from(prompt).some(c=>/[一-龯]/u.test(c)&&!(levels.get(c)>=game.level)))continue;
     seen.add(prompt);
     w.push({prompt,answers:gloss,detail:kana});
     r.push({prompt,answers:[kana,kana,kana],extra:gloss});
@@ -71,7 +74,7 @@ function mountDuel({studio,hash,open}){
  const {el,button,jp,icon}=window.bunpo;
  const {parse,encode,make,points}=duelEngine;
  const i=['pt','en','zh'].indexOf(uiLang),t=(...strings)=>strings[i];
- const topics={m:t('Misto','Mixed','综合'),k:t('Kanjis','Kanji','汉字'),w:t('Palavras','Words','词汇'),r:t('Leituras','Readings','读音'),g:t('Gramática','Grammar','语法')};
+ const topics={m:t('Misto','Mixed','综合'),k:t('Kanjis','Kanji','汉字'),w:t('Palavras','Words','词汇'),r:t('Leitura de palavras','Word readings','词语读音'),g:t('Gramática','Grammar','语法')};
  const questions={k:t('O que significa este kanji?','What does this kanji mean?','这个汉字是什么意思？'),w:t('O que significa esta palavra?','What does this word mean?','这个词是什么意思？'),r:t('Como se lê esta palavra?','How do you read this word?','这个词怎么读？'),g:t('O que esta estrutura indica na frase?','What does this pattern express here?','这个句型在这里表示什么？')};
  const newGame=t('Nova partida','New match','新对战');
  const lastKey='bunpo.duel.last',saveKey='bunpo.duel.v1';
@@ -81,13 +84,13 @@ function mountDuel({studio,hash,open}){
  const main=(label,action,symbol='arrow')=>button(label,action,'btn primary duMain',symbol);
  const back=()=>button(newGame,()=>open(),'btn');
  const config=parse(hash);
- let alive=true,rounds=[],picks='',answered=false;
+ let alive=true,rounds=[],picks='',answered=false,leaveLive=()=>{},liveNames;
  const summary=c=>'N'+c.level+' · '+topics[c.mode]+' · '+c.count+' '+t('questões','questions','题');
  const sun=config?.host||t('Sol','Sun','太阳'),moon=config?.guest||t('Lua','Moon','月亮');
  const player=config?.first?moon:sun;
  const shareName=el('input');shareName.type='checkbox';
  const alias=profiles.current?.name||'';
- const consent=()=>{const field=el('label','pfCheck');field.append(shareName,t('Incluir meu nome no link','Include my name in the link','链接中显示我的名字')+' · '+alias);return field};
+ const consent=()=>{const field=el('label','pfCheck');field.append(shareName,hash.startsWith('#duelo/live.')?t('Mostrar meu nome na sala','Show my name in the room','在房间显示我的名字')+' · '+alias:t('Incluir meu nome no link','Include my name in the link','链接中显示我的名字')+' · '+alias);return field};
  function store(key,value){try{profiles.setItem(key,value)}catch{}}
  function read(key){try{return profiles.getItem(key)||''}catch{return ''}}
  function display(...content){
@@ -97,12 +100,12 @@ function mountDuel({studio,hash,open}){
   if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
  }
  function reveal(node){node.scrollIntoView({block:'nearest'})}
- function scorePanel(a='?',b='?',caption=''){
+ function scorePanel(a='?',b='?',caption='',names=liveNames||[sun,moon]){
   function side(name,symbol,score){
    const mark=row('duMedal',icon(symbol));
    return row('duPlayer '+symbol,mark,el('b','',name),el('strong','',String(score)));
   }
-  const panel=row('duBoard',row('duVersus',side(sun,'sun',a),el('b','duVS','VS'),side(moon,'moon',b)));
+  const panel=row('duBoard',row('duVersus',side(names[0],'sun',a),el('b','duVS','VS'),side(names[1],'moon',b)));
   if(caption)panel.append(row('duCaption',caption));
   return panel;
  }
@@ -110,8 +113,12 @@ function mountDuel({studio,hash,open}){
   const seed=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
   open(encode({level:c.level,mode:c.mode,count:c.count,seed,host:shareName.checked?alias:''}));
  }
+ function live(link,host){
+  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,alias,who:shareName,consent,engine:duelEngine,studio,topics,questions,review,scorePanel,
+   setRound:(items,names)=>{rounds=items;liveNames=names}});
+ }
  function setup(){
-  const c={level:Number(profiles.current?.level||5),mode:'m',count:10};
+  const c={level:Number(profiles.current?.level||5),mode:'r',count:10,seconds:10,live:true};
   const form=row('duCard duForm',h(t('Criar desafio','Create a challenge','创建挑战')));
   function group(title,key,items){
    const area=row('duOptions');
@@ -120,15 +127,17 @@ function mountDuel({studio,hash,open}){
     const b=button(label,()=>{
      c[key]=id;
      for(const item of area.children)item.setAttribute('aria-pressed',String(item===b));
-     preview.textContent=summary(c);
+     refreshMode();
     },'duOption');
     b.setAttribute('aria-pressed',String(id===c[key]));area.append(b);
    }
-   form.append(el('h3','',title),area);
+   form.append(el('h3','',title),area);return area;
   }
+  group(t('Modo de jogo','Game mode','对战模式'),'live',[[true,t('Ao vivo','Live','实时')],[false,t('Por turnos','Take turns','轮流')]]);
   group(t('Nível JLPT','JLPT level','JLPT 等级'),'level',[5,4,3,2].map(n=>[n,'N'+n]));
   group(t('Categoria','Category','类别'),'mode',Object.entries(topics));
   group(t('Questões por pessoa','Questions per player','每人题数'),'count',[5,10,20].map(n=>[n,String(n)]));
+  const timer=group(t('Tempo por questão','Time per question','每题限时'),'seconds',[5,10,15,30].map(v=>[v,v+' s']));
   const preview=el('span','',summary(c));
   const info=row('duCard duInfo',scorePanel('–','–',preview),h(t('Como jogar por link','Play by link','链接对战说明')));
   const steps=el('ol','duSteps');
@@ -137,9 +146,25 @@ function mountDuel({studio,hash,open}){
    t('Envie o link do desafio. A outra pessoa joga como Lua, no tempo dela.','Send the invite link. Moon plays the same round whenever they like.','发送邀请链接。对方以月亮身份随时作答。'),
    t('Peça o link do placar de volta para ver o resultado dos dois.','Ask Moon to send back the scoreboard link to see both results.','请对方发回比分链接，查看双方成绩。')
   ])steps.append(el('li','',step));
-  info.append(steps,hint(t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。')));
+  const tip=hint('');
+  const guide=el('ol','duSteps');
+  for(const text of [
+   t('Crie uma sala e envie o convite para uma pessoa.','Create a room and invite one person.','创建房间并邀请一位朋友。'),
+   t('Espere a outra pessoa entrar e inicie a contagem regressiva.','Wait for the other player, then start the countdown.','对方加入后，开始倒计时。'),
+   t('Cada acerto vale um ponto. A resposta aparece quando os dois jogam ou o tempo acaba.','Each correct answer earns a point. Answers appear when both have played or time runs out.','每答对一题得一分，双方作答或时间结束后公布答案。')
+  ])guide.append(el('li','',text));
+  info.append(guide,steps,tip);
+  const launch=main(t('Criar sala ao vivo','Create live room','创建实时房间'),()=>live(liveRoom.make(c),true),'trophy');
+  const turn=main(t('Começar minha rodada','Start my round','开始我的回合'),()=>start(c));
+  function refreshMode(){
+   timer.hidden=timer.previousElementSibling.hidden=guide.hidden=launch.hidden=!c.live;
+   steps.hidden=turn.hidden=c.live;
+   preview.textContent=summary(c)+(c.live?' · '+c.seconds+' s':'');
+   tip.textContent=c.live?t('Conexão experimental via EMQX. Deixe a aba aberta.','Experimental connection via EMQX. Keep your tab open.','通过 EMQX 实验性连接，请保持页面打开。'):t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。');
+   if(alias)shareName.parentNode.lastChild.textContent=c.live?t('Mostrar meu nome na sala','Show my name in the room','在房间显示我的名字')+' · '+alias:t('Incluir meu nome no link','Include my name in the link','链接中显示我的名字')+' · '+alias;
+  }
   if(alias)form.append(consent());
-  form.append(main(t('Começar minha rodada','Start my round','开始我的回合'),()=>start(c)));
+  form.append(launch,turn);refreshMode();
   const last=read(lastKey),lastGame=parse(last);
   if(lastGame)form.append(button(t('Retomar','Reopen','继续')+' · '+summary(lastGame),()=>open(last),'duResume'));
   display(row('duLayout',form,info));
@@ -152,7 +177,7 @@ function mountDuel({studio,hash,open}){
  }
  function share(link,label){
   const url=new URL(location.pathname,location.origin);
-  url.searchParams.set('v','14');url.hash=link;
+  url.searchParams.set('v','15');url.hash=link;
   const field=el('input','duLink');field.value=url.href;field.readOnly=true;field.setAttribute('aria-label',label);field.onclick=()=>field.select();
   const message=hint('');message.setAttribute('role','status');
   const manual=()=>{field.focus();field.select();message.textContent=t('Copie o link selecionado.','Copy the selected link.','请复制选中的链接。')};
@@ -171,10 +196,10 @@ function mountDuel({studio,hash,open}){
   box.append(el('summary','',t('Revisar respostas','Review answers','查看答案')));
   rounds.forEach(({q,choices,right},n)=>{
    const line=row('duLine',jp('b','',q.prompt),el('span','',q.answers[i]),el('small','',detail(q)));
-   for(const [name,answers] of [[sun,first],[moon,second]]){
+   for(const [name,answers] of [[liveNames?.[0]||sun,first],[liveNames?.[1]||moon,second]]){
     if(!answers)continue;
     const correct=+answers[n]===right;
-    line.append(el('span',correct?'duGood':'duBad',name+(correct?' ✓':' ✕ · '+choices[+answers[n]].answers[i])));
+    line.append(el('span',correct?'duGood':'duBad',name+(correct?' ✓':' ✕ · '+(choices[+answers[n]]?.answers[i]||t('Tempo esgotado','Time’s up','时间到')))));
    }
    box.append(line);
   });
@@ -255,6 +280,7 @@ function mountDuel({studio,hash,open}){
  }
  async function init(){
   if(hash==='#duelo'){setup();return}
+  if(liveRoom.parse(hash)){live(hash,false);return}
   if(!config){error(t('Link de duelo inválido','Invalid duel link','对战链接无效'));return}
   display(hint(t('Preparando a rodada…','Preparing the round…','正在准备题目…')));
   try{
@@ -273,5 +299,5 @@ function mountDuel({studio,hash,open}){
   }
  }
  document.addEventListener('keydown',key);init();
- return ()=>{alive=false;document.removeEventListener('keydown',key)};
+ return ()=>{alive=false;leaveLive();document.removeEventListener('keydown',key)};
 }

@@ -266,3 +266,19 @@ await accounts.login('user_1',pwd,backup);
 assert.equal(accounts.getItem('bunpo.recent'),'n4-3');
 await accounts.logout();
 console.log('Perfis, separação de progresso e cópia protegida OK');
+
+const liveContext=createContext({crypto:webcrypto,TextEncoder,TextDecoder});
+const live=runInContext(read('vivo.js')+'\nliveRoom',liveContext);
+const levelOf=new Map(entries.map(e=>[e.c,e.level]));
+for(const level of [5,4,3,2])for(const mode of 'rkwmg')for(const seconds of [5,10,15,30]){
+ const room=live.parse(live.make({mode,level,seconds,count:20}));
+ assert.equal(room.seconds,seconds);assert.equal(room.mode,mode);assert.equal(room.level,level);
+ const batch=duel.make(room,entries);
+ assert.equal(batch.length,20);
+ assert.equal(duel.points(batch,'4'.repeat(20)),0);
+ for(const round of batch)if(['w','r'].includes(round.kind)){
+  for(const choice of round.choices)for(const c of choice.prompt)if(/[一-龯]/u.test(c))assert(levelOf.get(c)>=level);
+ }
+}
+assert.equal(live.parse('#duelo/live.5r20.99.invalid'),null);
+console.log('80 combinações de nível, categoria e tempo ao vivo OK');
