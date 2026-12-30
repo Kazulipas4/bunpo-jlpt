@@ -1,0 +1,20 @@
+.pitchAccent{margin:8px 0 10px;color:var(--ink);min-width:0}
+.pitchLabel{display:block;color:var(--muted);font-size:.8rem;font-weight:600;margin-bottom:4px}
+.pitchRow{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:4px 0}
+.pitchGraph{display:inline-flex;align-items:stretch;flex-wrap:nowrap;max-width:100%;font-family:var(--jp);font-size:1rem;line-height:1.4}
+.pitchMora{position:relative;display:inline-block;padding:3px 2px;min-width:1em;text-align:center;border-top:2px solid transparent;border-bottom:2px solid transparent}
+.pitchMora.high{border-top-color:var(--accent)}
+.pitchMora.low{border-bottom-color:var(--accent)}
+.pitchMora.drop:after{content:"";position:absolute;right:0;top:0;height:100%;border-right:2px solid var(--accent)}
+.pitchMora.particle{opacity:.7;border-left:1px dashed var(--line);font-family:system-ui}
+.pitchType{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.pitchHelp{margin:10px 0;color:var(--muted);font-size:.9rem}
+.pitchHelp summary{cursor:pointer;color:var(--ink);font-weight:600}
+.akFront .pitchAccent{width:100%}
+@media(max-width:740px){.pitchMora{padding:4px 1px}.pitchRow{gap:4px 8px}}
+
+.akFront .pitchLabel,.akFront .pitchType{color:#d5e2ef}
+.akFront .pitchGraph{color:#fff}
+.akFront .pitchMora.high{border-top-color:#ffb58b}
+.akFront .pitchMora.low{border-bottom-color:#ffb58b}
+.akFront .pitchMora.drop:after{border-right-color:#ffb58b}

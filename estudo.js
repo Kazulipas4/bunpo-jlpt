@@ -173,7 +173,7 @@ function lookup(word,example=null){
  const stats=div('smallprint'),chips=div('chips');
  for(const w of ['食べました','大好き','猫','友達','勉強','ゲーム','日本語'])chips.append(btn(w,()=>lookup(w),'chip'));
  const output=el('div','lexgrid');output.id='hits';stats.id='lexstate';stats.setAttribute('role','status');
- studio.append(chips,stats,output,muted(L10n('JMdict em português, versão comunitária. Há traduções imprecisas e trechos em outros idiomas. Confira o contexto antes de salvar.')));search();
+ studio.append(chips,window.pitchAccent.help(),stats,output,muted(L10n('JMdict em português, versão comunitária. Há traduções imprecisas e trechos em outros idiomas. Confira o contexto antes de salvar.')));search();
 }
 function search(){
  const text=input.value.trim();
@@ -220,6 +220,7 @@ function showRows(rows,count,loading=false){
   const desc=el('p','translation',pt.slice(0,3).join(' · '));
   const edit=()=>card(values);
   entry.append(el('span','kind',kind),headline);
+  const accent=el('div');entry.append(accent);window.pitchAccent.mount(accent,w,k||w);
   if(form)entry.append(el('div','formnote',input.value+' · '+L10n(form)));
   entry.append(desc);
   if(pt.length>3||ex){
@@ -379,7 +380,9 @@ function card(values){
  const mappingFold=fold(L10n('Campos do Anki'),mappingBox);
  const tally=el('span','akCount');
  const front=jp('strong',''),reading=jp('span',''),back=el('p',''),sample=jp('p',''),translation=el('p','');
- const flash=div('akFlash',div('akFront',front,reading),div('akBack',back,sample,translation));
+ const accent=el('div'),frontBox=div('akFront',front,reading,accent);
+ const flash=div('akFlash',frontBox,div('akBack',back,sample,translation));
+ let accentKey='',accentTimer;
  const side=div('panel akSide',div('akHead',title(L10n('Prévia')),tally),flash,fold(L10n('Conferir campos'),preview),mappingFold);
  const download=btn(L10n('Baixar TSV'),exportTSV,'btn');
  const send=primary(L10n('Adicionar ao Anki'),sendNote,'anki');
@@ -411,6 +414,11 @@ function card(values){
   for(const [k,v] of entries)if(v)preview.append(div('mapped',el('small','',k),el('span','',v)));
   if(!preview.children.length)preview.append(muted(L10n('Preencha o cartão para conferir os campos.')));
   front.classList.toggle('long',word.length>8);front.textContent=word||'言葉';reading.textContent=edit[1].value.trim()||(!word?'ことば':'');
+  const readingValue=edit[1].value.trim(),key=word+'\t'+readingValue;
+  if(key!==accentKey){
+   accentKey=key;clearTimeout(accentTimer);window.pitchAccent.mount(accent,'','');
+   if(word&&readingValue)accentTimer=setTimeout(()=>window.pitchAccent.mount(accent,word,readingValue),300);
+  }
   back.textContent=gloss||(!word?L10n('Palavra'):'');sample.textContent=edit[3].value.trim();translation.textContent=edit[4].value.trim();
   flash.classList.toggle('akEmpty',!word&&!gloss);
   tally.textContent=added?added+L10n(' nesta sessão'):(!word&&!gloss?L10n('Exemplo'):'');
