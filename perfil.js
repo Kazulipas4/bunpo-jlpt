@@ -1,9 +1,65 @@
 "use strict";
-// Optional local accounts. The key and unlocked state live only in this tab's memory.
+// Optional local accounts. Remembered keys are non-extractable and stored in IndexedDB.
 const profiles=(()=>{
  const prefix='bunpo.profile.v1.',enc=new TextEncoder(),dec=new TextDecoder();
  const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2'];
  let active=null,queue=Promise.resolve();
+ const marker='bunpo.session.v1';
+ function sessionDB(){
+  return new Promise((resolve,reject)=>{
+   if(!globalThis.indexedDB){reject(Error('unavailable'));return}
+   const request=indexedDB.open('bunpo.sessions.v1',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('keys');
+   request.onsuccess=()=>resolve(request.result);
+   request.onerror=()=>reject(request.error);
+   request.onblocked=()=>reject(Error('blocked'));
+  });
+ }
+ async function sessionRecord(action,value){
+  const db=await sessionDB();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('keys',action==='get'?'readonly':'readwrite'),store=tx.objectStore('keys');
+   let result;
+   if(action==='get'){const r=store.get('current');r.onsuccess=()=>{result=r.result}}
+   else if(action==='put')store.put(value,'current');
+   else {const r=store.get('current');r.onsuccess=()=>{if(!value||r.result?.token===value)store.delete('current')}}
+   tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('aborted'));
+  })}finally{db.close()}
+ }
+ async function remember(user){
+  const token=b64(fresh(24));
+  try{
+   await sessionRecord('put',{id:user.id,key:user.key,token});
+   localStorage.setItem(marker,token);user.token=token;
+  }catch{
+   try{localStorage.removeItem(marker)}catch{}
+   globalThis.window?.bunpo?.toast(tr('Não foi possível manter a sessão neste navegador.','This browser could not remember the session.','此浏览器无法保持登录状态。'));
+  }
+ }
+ async function forget(user){
+  try{if(!user?.token||localStorage.getItem(marker)===user.token)localStorage.removeItem(marker)}catch{}
+  try{await sessionRecord('delete',user?.token)}catch{}
+ }
+ async function restore(){
+  if(active)return false;
+  try{
+   const token=localStorage.getItem(marker);
+   if(!token)return false;
+   const session=await sessionRecord('get');
+   if(!session||session.token!==token||!validId(session.id)||session.key?.algorithm?.name!=='AES-GCM')return false;
+   const record=localStorage.getItem(prefix+session.id),{id,salt,iv,box}=check(record);
+   if(id!==session.id)return false;
+   const data=JSON.parse(dec.decode(await crypto.subtle.decrypt(params(id,iv),session.key,un64(box))));
+   validate(data);
+   if(active||localStorage.getItem(marker)!==token)return false;
+   active={id,salt,key:session.key,data,original:record,token};return true;
+  }catch{return false}
+ }
+ if(typeof window!=='undefined')window.addEventListener('storage',event=>{
+  if(event.key===marker&&active&&event.newValue!==active.token){
+   active=null;window.dispatchEvent(new Event('bunpo:session'));
+  }
+ });
  const normalize=s=>s.normalize('NFKC').trim().toLowerCase();
  const validId=id=>typeof id==='string'&&/^[\p{L}\p{M}\p{N}_.-]{3,32}$/u.test(id)&&normalize(id)===id;
  const validName=s=>typeof s==='string'&&/^[\p{L}\p{M}\p{N}々ー・ ._'’-]{1,30}$/u.test(s)&&!!s.trim();
@@ -67,7 +123,7 @@ const profiles=(()=>{
   validate(data);
   const salt=b64(fresh(16)),key=await derive(password,salt);
   const user={id,salt,data,key,original:null};
-  await save(user);active=user;
+  await save(user);active=user;await remember(user);
  }
  async function login(id,password,backup){
   id=normalize(id);
@@ -80,7 +136,7 @@ const profiles=(()=>{
   validate(data);
   const user={id,salt,data,key,original:backup?null:record};
   if(backup)await save(user);
-  active=user;
+  active=user;await remember(user);
  }
  function getItem(name){return active?active.data.study[name]??null:localStorage.getItem(name)}
  function setItem(name,value){
@@ -93,8 +149,25 @@ const profiles=(()=>{
   const previous=active.data;active.data=data;
   try{await persist(active)}catch(e){active.data=previous;throw e}
  }
- async function logout(){await queue;active=null}
- return {getItem,setItem,create,login,update,logout,validName,validId,normalize,tr,
+ async function deleteAccount(password){
+  if(!active||typeof password!=='string'||password.length>128)throw Error('invalid');
+  const user=active;
+  await queue;
+  const record=localStorage.getItem(prefix+user.id);
+  if(record!==user.original)throw Error('conflict');
+  const {id,salt,iv,box}=check(record);
+  const key=await derive(password,salt);
+  await crypto.subtle.decrypt(params(id,iv),key,un64(box));
+  const remove=()=>{
+   if(active!==user||localStorage.getItem(prefix+user.id)!==record)throw Error('conflict');
+   localStorage.removeItem(prefix+user.id);
+   active=null;
+  };
+  if(navigator.locks)await navigator.locks.request(prefix+user.id,remove);else remove();
+  await forget(user);
+ }
+ async function logout(){await queue;const user=active;active=null;await forget(user)}
+ return {getItem,setItem,create,login,restore,update,logout,deleteAccount,validName,validId,normalize,tr,
   get current(){return active?.data??null},get id(){return active?.id??''},backup:()=>pack(active)};
 })();
 
@@ -102,7 +175,7 @@ function initProfiles(refresh){
  const {el,icon,button,dialog,body,modal,toast}=window.bunpo,{tr:t}=profiles;
  const account=document.getElementById('account');
  const login=t('Entrar','Sign in','登录'),signup=t('Criar conta','Create account','注册'),restore=t('Importar','Import','导入');
- const privateNote=t('A conta fica neste navegador. Ao recarregar ou mudar de idioma, entre de novo. Para usar em outro aparelho, exporte uma cópia.','This account stays in this browser. Sign in again after reloading or changing languages. Export a copy to move to another device.','账号保存在此浏览器。刷新或切换语言后请重新登录。可导出备份到其他设备。');
+ const privateNote=t('A sessão permanece neste navegador até você sair. Em aparelhos compartilhados, saia ao terminar. Para transferir o perfil, exporte uma cópia.','Your session stays signed in on this browser until you sign out. Sign out on shared devices. Export a copy to move your profile.','登录状态会保留在此浏览器，直到你退出。共用设备请记得退出。可导出备份转移资料。');
  const box=(tag,cls,...children)=>{const node=el(tag,cls);node.append(...children);return node};
  const sub=s=>el('p','pfNote',s);
  const label=(title,input)=>box('label','pfLabel',title,input);
@@ -208,7 +281,24 @@ function initProfiles(refresh){
     catch{error(t('Exporte uma cópia antes de fechar esta aba.','Export a copy before closing this tab.','请先导出备份再关闭页面。'))}
     finally{busy=false}
    },'btn pfSignout');
-   form.append(box('div','pfActions',backup,leave));
+   const deletion=box('div','pfDelete');
+   deletion.hidden=true;
+   const verify=input('password','current-password',t('Senha atual','Current password','当前密码'),128);
+   verify.required=false;
+   const removeAccount=button(t('Excluir permanentemente','Delete permanently','永久删除'),async()=>{
+    if(busy||!verify.value)return;
+    if(!confirm(t('Excluir este perfil e todo o progresso local dele? Esta ação não pode ser desfeita.','Delete this profile and all its local progress? This cannot be undone.','删除此资料及其本地学习进度？此操作无法撤销。')))return;
+    const password=verify.value;verify.value='';busy=true;removeAccount.disabled=true;
+    try{await profiles.deleteAccount(password);dialog.close();update();refresh();toast(t('Perfil excluído.','Profile deleted.','资料已删除。'))}
+    catch{error(t('Não foi possível excluir. Confira a senha e se o perfil mudou em outra aba.','Could not delete. Check your password and whether the profile changed in another tab.','删除失败，请检查密码及其他标签页中的资料变更。'))}
+    finally{busy=false;removeAccount.disabled=false}
+   },'btn pfSignout');
+   verify.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();removeAccount.click()}});
+   deletion.append(sub(t('A exclusão remove o perfil deste navegador. Cópias exportadas permanecem com você.','Deletion removes this profile from this browser. Exported backups remain yours.','删除会移除此浏览器中的资料。已导出的备份仍然保留。')),label(t('Confirme com sua senha','Confirm with your password','输入密码确认'),verify),removeAccount);
+   const revealDelete=button(t('Excluir perfil','Delete profile','删除资料'),()=>{
+    deletion.hidden=!deletion.hidden;if(!deletion.hidden)verify.focus();else verify.value='';
+   },'btn pfSignout');
+   form.append(box('div','pfActions',backup,leave,revealDelete),deletion);
   }else form.append(button(t('Continuar como visitante','Continue as guest','以游客身份继续'),()=>dialog.close(),'pfGuest'));
   form.append(sub(privateNote));
   form.onsubmit=async event=>{
@@ -245,5 +335,6 @@ function initProfiles(refresh){
   show(profiles.current?'edit':'login');
  };
  dialog.addEventListener('close',()=>{if(!dialog.open&&body.querySelector('.pfForm'))body.replaceChildren()});
+ window.addEventListener('bunpo:session',()=>{update();refresh()});
  update();
 }

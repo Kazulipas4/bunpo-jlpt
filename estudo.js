@@ -607,15 +607,16 @@ function handleRoute(){
  else if(target>=0){period=target*7;readJapan()}
 }
 initProfiles(()=>{
- const duelHash=page==='duelo'&&location.hash.startsWith('#duelo/')?location.hash:'';
+ const currentHash=location.hash;
  session=null;tagPreset=uiLang==='pt'?'bunpo japones':'bunpo japanese';added=0;
  prefs={};inkRecords={};context=null;writingLine=null;lastCharacter='水';
  try{prefs=JSON.parse(profiles.getItem(prefsKey))||{};inkRecords=JSON.parse(profiles.getItem(scoreKey))||{}}catch{}
  Object.assign(kanjiLibrary.state,{level:0,selected:'水',text:'',writing:false,limit:36});
  setPage('library');window.bunpo.refreshAccount();
- if(duelHash&&profiles.current)duel(duelHash);
+ if(currentHash){history.replaceState(null,'',location.pathname+location.search+currentHash);handleRoute()}
  else window.scrollTo(0,0);
 });
 handleRoute();
 window.addEventListener('hashchange',handleRoute);
+profiles.restore().then(ok=>{if(ok)window.dispatchEvent(new Event('bunpo:session'))});
 })();

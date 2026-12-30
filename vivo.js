@@ -17,7 +17,7 @@ const liveRoom=(()=>{
  }
  function field(text){const a=encoder.encode(text);return [a.length>>8,a.length&255,...a]}
  function relay(topic,receive,status){
-  let ws,stopped=false,ready=false,retry,watchdog,wait=1000;
+  let ws,stopped=false,ready=false,retry,watchdog,ping,pingTimeout,wait=1000;
   const name=field(topic);
   function open(){
    if(stopped)return;
@@ -41,13 +41,22 @@ const liveRoom=(()=>{
      if(offset+n>buf.length)return;
      const type=buf[0],body=buf.slice(offset,offset+n);buf=buf.slice(offset+n);
      if(type===32&&body[1]===0)socket.send(frame(130,[0,1,...name,0]));
-     if(type===144&&body[2]===0){clearTimeout(watchdog);ready=true;wait=1000;status(true)}
+     if(type===144&&body[2]===0){
+      clearTimeout(watchdog);ready=true;wait=1000;status(true);
+      clearInterval(ping);
+      ping=setInterval(()=>{
+       if(socket.readyState!==1)return;
+       socket.send(frame(192,[]));
+       clearTimeout(pingTimeout);pingTimeout=setTimeout(()=>socket.close(),10000);
+      },15000);
+     }
+     if(type===208)clearTimeout(pingTimeout);
      if(type===48&&ready&&name.every((v,j)=>body[j]===v))receive(body.slice(name.length));
     }
    };
    socket.onerror=()=>socket.close();
    socket.onclose=()=>{
-    clearTimeout(watchdog);ready=false;
+    clearTimeout(watchdog);clearInterval(ping);clearTimeout(pingTimeout);ready=false;
     if(stopped)return;
     status(false);retry=setTimeout(open,wait);wait=Math.min(wait*2,10000);
    };
@@ -55,7 +64,7 @@ const liveRoom=(()=>{
   open();
   return {
    send(data){if(ready&&ws.readyState===1&&ws.bufferedAmount<16384)ws.send(frame(48,[...name,...data]))},
-   close(){stopped=true;clearTimeout(watchdog);clearTimeout(retry);ws.close()}
+   close(){stopped=true;clearTimeout(watchdog);clearTimeout(retry);clearInterval(ping);clearTimeout(pingTimeout);ws.close()}
   };
  }
  async function channel(c,receive,status){
@@ -91,12 +100,14 @@ const liveRoom=(()=>{
  return {make,parse,channel};
 })();
 
-function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,alias,who,consent,engine,studio,topics,questions,review,setRound,scorePanel}){
+function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName,engine,studio,topics,questions,review,setRound,scorePanel}){
  const c=liveRoom.parse(link),seconds=c.seconds,now=()=>performance.now();
  let stop=false,pipe,peer='',lastSeen=0,phase='wait',deadline=0,index=0,answer=-1,rival=-1;
  let a='',b='',rounds=[],view='',interval,pulse,clock,meter,feedback,grid,score,begin,net='pending';
  let sentAt=0,offset=0;
- const names=[t('Sol','Sun','太阳'),t('Lua','Moon','月亮')],mine=host?0:1;
+ const defaults=[t('Jogador 1','Player 1','玩家 1'),t('Jogador 2','Player 2','玩家 2')];
+ const names=[...defaults],mine=host?0:1;
+ let localName=initialName||defaults[mine];names[mine]=localName;
  let opened=now();
  const title=summary(c)+' · '+seconds+' s';
  const status=hint('');status.setAttribute('role','status');
@@ -142,7 +153,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   if(host){
    if(m.kind!=='join')return;
    if(peer&&peer!==m.id){
-    if(phase==='wait'&&now()-lastSeen>8000){peer='';names[1]=t('Lua','Moon','月亮')}
+    if(phase==='wait'&&now()-lastSeen>8000){peer='';names[1]=defaults[1]}
     else{pipe.send({kind:'full',to:m.id});return}
    }
    const joined=!peer;
@@ -260,7 +271,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
    const entries=await kanjiLibrary.load();
    if(stop)return;
    rounds=engine.make(c,entries);setRound(rounds,names);
-   if(alias&&who.checked)names[mine]=alias;
+   names[mine]=localName;
    pipe=await liveRoom.channel(c,received,online=>{net=online?'online':'offline';info()});
    if(stop){pipe.close();return}
    render();send();
@@ -270,8 +281,8 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
  if(host)join();
  else{
   const card=row('duCard duCenter',h(t('Desafio ao vivo','Live challenge','实时挑战')),scorePanel('–','–',title),hint(notice));
-  if(alias)card.append(consent());
-  card.append(main(t('Entrar na sala','Join room','加入房间'),join),back());display(card);
+  const guestName=nameField();card.append(guestName.label);
+  card.append(main(t('Entrar na sala','Join room','加入房间'),()=>{const name=guestName.read();if(name===null)return;localName=name||defaults[mine];names[mine]=localName;join()}),back());display(card);
  }
  return close;
 }

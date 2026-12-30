@@ -86,11 +86,24 @@ function mountDuel({studio,hash,open}){
  const config=parse(hash);
  let alive=true,rounds=[],picks='',answered=false,leaveLive=()=>{},liveNames;
  const summary=c=>'N'+c.level+' · '+topics[c.mode]+' · '+c.count+' '+t('questões','questions','题');
- const sun=config?.host||t('Sol','Sun','太阳'),moon=config?.guest||t('Lua','Moon','月亮');
+ const sun=config?.host||t('Jogador 1','Player 1','玩家 1'),moon=config?.guest||t('Jogador 2','Player 2','玩家 2');
  const player=config?.first?moon:sun;
- const shareName=el('input');shareName.type='checkbox';
- const alias=profiles.current?.name||'';
- const consent=()=>{const field=el('label','pfCheck');field.append(shareName,hash.startsWith('#duelo/live.')?t('Mostrar meu nome na sala','Show my name in the room','在房间显示我的名字')+' · '+alias:t('Incluir meu nome no link','Include my name in the link','链接中显示我的名字')+' · '+alias);return field};
+ let selectedName=profiles.current?.name||'';
+ function nameField(){
+  const input=el('input','pfField');input.type='text';input.maxLength=30;
+  input.value=selectedName;input.placeholder=t('Seu nome na partida','Your match name','你的对战名称');
+  input.addEventListener('input',()=>{selectedName=input.value.trim();input.setCustomValidity('')});
+  const label=el('label','pfLabel',t('Nome na partida','Match name','对战名称'));label.append(input);
+  return {label,input,read(){
+   const name=input.value.normalize('NFC').trim();
+   if(name&&!profiles.validName(name)){
+    input.setCustomValidity(t('Use até 30 letras, números ou caracteres japoneses.','Use up to 30 letters, numbers or Japanese characters.','请输入最多 30 个文字或数字。'));
+    input.reportValidity();return null;
+   }
+   return name;
+  }};
+ }
+ const hostName=nameField();
  function store(key,value){try{profiles.setItem(key,value)}catch{}}
  function read(key){try{return profiles.getItem(key)||''}catch{return ''}}
  function display(...content){
@@ -110,11 +123,12 @@ function mountDuel({studio,hash,open}){
   return panel;
  }
  function start(c){
+  if(hostName.read()===null)return;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
-  open(encode({level:c.level,mode:c.mode,count:c.count,seed,host:shareName.checked?alias:''}));
+  open(encode({level:c.level,mode:c.mode,count:c.count,seed,host:hostName.read()||''}));
  }
  function live(link,host){
-  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,alias,who:shareName,consent,engine:duelEngine,studio,topics,questions,review,scorePanel,
+  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName:host?hostName.read()||'':'',engine:duelEngine,studio,topics,questions,review,scorePanel,
    setRound:(items,names)=>{rounds=items;liveNames=names}});
  }
  function setup(){
@@ -142,9 +156,9 @@ function mountDuel({studio,hash,open}){
   const info=row('duCard duInfo',scorePanel('–','–',preview),h(t('Como jogar por link','Play by link','链接对战说明')));
   const steps=el('ol','duSteps');
   for(const step of [
-   t('Jogue como Sol. Cada acerto vale um ponto.','Play as Sun. Each correct answer earns one point.','你是太阳，每答对一题得一分。'),
-   t('Envie o link do desafio. A outra pessoa joga como Lua, no tempo dela.','Send the invite link. Moon plays the same round whenever they like.','发送邀请链接。对方以月亮身份随时作答。'),
-   t('Peça o link do placar de volta para ver o resultado dos dois.','Ask Moon to send back the scoreboard link to see both results.','请对方发回比分链接，查看双方成绩。')
+   t('Cada acerto vale um ponto.','Each correct answer earns one point.','每答对一题得一分。'),
+   t('Envie o link. A outra pessoa joga no tempo dela.','Send the invite link. Your opponent plays whenever they like.','发送邀请链接，对方可随时作答。'),
+   t('Peça o link do placar de volta para ver o resultado dos dois.','Ask your opponent to send back the scoreboard link.','请对方发回比分链接，查看双方成绩。')
   ])steps.append(el('li','',step));
   const tip=hint('');
   const guide=el('ol','duSteps');
@@ -154,30 +168,30 @@ function mountDuel({studio,hash,open}){
    t('Cada acerto vale um ponto. A resposta aparece quando os dois jogam ou o tempo acaba.','Each correct answer earns a point. Answers appear when both have played or time runs out.','每答对一题得一分，双方作答或时间结束后公布答案。')
   ])guide.append(el('li','',text));
   info.append(guide,steps,tip);
-  const launch=main(t('Criar sala ao vivo','Create live room','创建实时房间'),()=>live(liveRoom.make(c),true),'trophy');
+  const launch=main(t('Criar sala ao vivo','Create live room','创建实时房间'),()=>{if(hostName.read()!==null)live(liveRoom.make(c),true)},'trophy');
   const turn=main(t('Começar minha rodada','Start my round','开始我的回合'),()=>start(c));
   function refreshMode(){
    timer.hidden=timer.previousElementSibling.hidden=guide.hidden=launch.hidden=!c.live;
    steps.hidden=turn.hidden=c.live;
    preview.textContent=summary(c)+(c.live?' · '+c.seconds+' s':'');
    tip.textContent=c.live?t('Conexão experimental via EMQX. Deixe a aba aberta.','Experimental connection via EMQX. Keep your tab open.','通过 EMQX 实验性连接，请保持页面打开。'):t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。');
-   if(alias)shareName.parentNode.lastChild.textContent=c.live?t('Mostrar meu nome na sala','Show my name in the room','在房间显示我的名字')+' · '+alias:t('Incluir meu nome no link','Include my name in the link','链接中显示我的名字')+' · '+alias;
   }
-  if(alias)form.append(consent());
+  form.append(hostName.label);
   form.append(launch,turn);refreshMode();
   const last=read(lastKey),lastGame=parse(last);
   if(lastGame)form.append(button(t('Retomar','Reopen','继续')+' · '+summary(lastGame),()=>open(last),'duResume'));
   display(row('duLayout',form,info));
  }
  function invite(){
+  const guestName=nameField();
   const card=row('duCard duCenter',h(t('Você recebeu um desafio!','You’ve been challenged!','你收到了一份挑战！')),scorePanel('?','–',summary(config)),
-    hint(t('Você joga como Lua. O placar aparece quando terminar.','You play as Moon. Scores appear when you finish.','你将代表月亮，完成后可查看比分。')),
-    main(t('Aceitar e jogar','Accept and play','接受挑战'),()=>{store(lastKey,hash);play()}),back());
+    hint(t('O placar aparece quando você terminar.','Scores appear when you finish.','完成后可查看比分。')),
+    guestName.label,main(t('Aceitar e jogar','Accept and play','接受挑战'),()=>{if(guestName.read()===null)return;store(lastKey,hash);play()}),back());
   display(card);
  }
  function share(link,label){
   const url=new URL(location.pathname,location.origin);
-  url.searchParams.set('v','15');url.hash=link;
+  url.searchParams.set('v','16');url.hash=link;
   const field=el('input','duLink');field.value=url.href;field.readOnly=true;field.setAttribute('aria-label',label);field.onclick=()=>field.select();
   const message=hint('');message.setAttribute('role','status');
   const manual=()=>{field.focus();field.select();message.textContent=t('Copie o link selecionado.','Copy the selected link.','请复制选中的链接。')};
@@ -217,7 +231,7 @@ function mountDuel({studio,hash,open}){
  }
  function ready(){
   if(config.first){
-   const result=encode({...config,second:picks,guest:shareName.checked?alias:''});
+   const result=encode({...config,second:picks,guest:selectedName});
    store(lastKey,result);open(result);return;
   }
   const link=encode({...config,first:picks});
@@ -259,7 +273,6 @@ function mountDuel({studio,hash,open}){
    const next=main(final?(config.first?t('Ver placar','See scores','查看比分'):t('Gerar convite','Get invite link','生成邀请')):t('Próxima questão','Next question','下一题'),play);
    feedback.append(el('b',good?'duGood':'duBad',good?t('Acertou!','Correct!','正确！'):t('Resposta correta','Correct answer','正确答案')+' · '+q.answers[i]));
    if(!q.context)feedback.append(hint(detail(q)));
-   if(final&&config.first&&alias)feedback.append(consent());
    leave.replaceWith(next);next.focus({preventScroll:true});reveal(next);
   }
   choices.forEach((choice,j)=>{

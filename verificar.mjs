@@ -232,10 +232,13 @@ console.log('60 formatos de duelo OK');
 import {webcrypto} from 'node:crypto';
 const memory=new Map();
 const browser=createContext({crypto:webcrypto,TextEncoder,TextDecoder,btoa,atob,navigator:{},
- localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)}});
+ localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}});
 const accounts=runInContext(read('perfil.js')+'\nprofiles',browser);
 duelContext.profiles=accounts;
 const namedGame={level:3,mode:'w',count:5,seed:'f0000001',first:'01320',second:'02103',host:'山田 太郎',guest:'はるか'};
+assert.equal(duel.parse(duel.encode({...namedGame,second:'',guest:''})).host,namedGame.host);
+assert.equal(duel.parse(duel.encode({...namedGame,host:'',guest:'花子'})).guest,'花子');
+assert.equal(duel.parse(duel.encode({...namedGame,host:'<script>'})),null);
 assert.equal(duel.parse(duel.encode(namedGame)).guest,namedGame.guest);
 assert.equal(duel.parse(duel.encode(namedGame)).host,namedGame.host);
 assert.equal(duel.parse(duel.encode(namedGame)+'~other'),null);
@@ -282,3 +285,11 @@ for(const level of [5,4,3,2])for(const mode of 'rkwmg')for(const seconds of [5,1
 }
 assert.equal(live.parse('#duelo/live.5r20.99.invalid'),null);
 console.log('80 combinações de nível, categoria e tempo ao vivo OK');
+
+await accounts.login('user_1',pwd);
+await assert.rejects(accounts.deleteAccount('wrong password'));
+assert.equal(accounts.current.name,'さくら');
+await accounts.deleteAccount(pwd);
+assert.equal(accounts.current,null);
+await assert.rejects(accounts.login('user_1',pwd));
+console.log('Exclusão autenticada de perfil local OK');
