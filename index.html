@@ -16,7 +16,7 @@
 <script src="frases-n4.js?v=3" defer></script>
 <script src="frases-n3.js?v=3" defer></script>
 <script src="frases-n2.js?v=3" defer></script>
-<script src="app.js?v=9" defer></script>
+<script src="app.js?v=11" defer></script>
 <link rel="stylesheet" href="estudo.css?v=6">
 <script src="japao.js?v=6" defer></script>
 <link rel="stylesheet" href="escrita.css?v=7">
@@ -26,21 +26,28 @@
 <link rel="stylesheet" href="anki.css?v=8">
 <script src="estudo.js?v=10" defer></script>
 <link rel="stylesheet" href="language.css?v=9">
+<link rel="stylesheet" href="studio.css?v=11">
 </head>
 <body>
 <a class="skip" href="#biblioteca">Pular para as estruturas</a>
 <header><div class="wrap bar">
 <a class="brand" href="./" aria-label="Bunpō, início"><img src="icon.svg" width="42" height="40" alt="">Bunpō</a>
 <nav aria-label="Seções">
+<span class="navLabel" id="studyNav"></span>
 <button id="library" aria-current="page" data-icon="book">Gramática</button>
 <button id="kanaTab"><span lang="ja" aria-hidden="true">あ</span>Kana</button>
 <button id="dictionary" data-icon="dictionary">Dicionário</button>
 <button id="kanji" data-icon="pen">Escrita</button>
 <button id="japao" data-icon="globe" aria-label="Japão · História e relações com o Brasil">Japão</button>
-<button id="ankiTab" data-icon="anki">Anki</button>
+<span class="navLabel" id="reviewNav"></span>
 <button id="practice" data-icon="cards">Praticar</button>
+<button id="ankiTab" data-icon="anki">Anki</button>
 <button id="saved" data-icon="bookmark">Salvos</button>
 </nav>
+<div class="studyStatus">
+<button id="resume" hidden><span id="resumeLabel"></span><strong id="resumeTerm" lang="ja"></strong><span data-icon="arrow"></span></button>
+<button id="overview"><span id="overviewTitle"></span><strong id="percent"></strong><progress id="meter" value="0" max="553"></progress><small id="meterText"></small></button>
+</div>
 <div class="tools">
 <label class="langPicker"><span data-icon="globe"></span><select id="language" aria-label="Idioma de estudo">
 <option lang="pt-BR" value="pt">Português</option><option lang="en" value="en">English</option><option lang="zh-Hans" value="zh">简体中文</option>

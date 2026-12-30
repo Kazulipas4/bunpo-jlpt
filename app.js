@@ -2,6 +2,8 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ arrow:'M5 12h14m-6-6 6 6-6 6',
+ translate:'M2 5h12M8 3v2m3 0c0 5-4 10-9 12M5 9c1 2 3 5 6 6m1 6 5-12 5 12m-8-4h6',
  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
  dictionary:'M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19q0-2 2-2h13M8 13l3-7 3 7m-5-2h4',
  pen:'M15 5l4 4M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM4 16l4 4',
@@ -36,6 +38,29 @@ const key='bunpo.jlpt.v1';
 let local={};
 try{local=JSON.parse(localStorage.getItem(key))||{}}catch{}
 function loadSet(k){return new Set(Array.isArray(local[k])?local[k].filter(id=>byId.has(id)):[])}
+const copy=(pt,en,zh)=>uiLang==='pt'?pt:bilingual(en,zh);
+$('studyNav').textContent=copy('Estudar','Study','学习');
+$('reviewNav').textContent=copy('Revisão','Review','复习');
+$('overviewTitle').textContent=L10n('Progresso');
+$('overview').onclick=()=>$('progress').click();
+$('resumeLabel').textContent=copy('Continuar','Resume','继续学习');
+let recent;
+try{recent=byId.get(localStorage.getItem('bunpo.recent'))}catch{}
+function updateStatus(){
+ const size=aulas.length;
+ $('meter').max=size;$('meter').value=done.size;
+ $('percent').textContent=(done.size/size).toLocaleString(document.documentElement.lang,{style:'percent',maximumFractionDigits:1});
+ $('meterText').textContent=done.size+' / '+size+copy(' estudadas',' studied',' 条已学');
+ $('resume').hidden=!recent;
+ if(recent)$('resumeTerm').textContent=recent.term;
+}
+function resumeLesson(){
+ const a=recent;
+ if(!a)return;
+ if(!results.includes(a)||$('biblioteca').hidden)$('library').click();
+ lesson(a);
+}
+$('resume').onclick=resumeLesson;
 const saved=loadSet('saved'),done=loadSet('done');
 let dark=local.dark===true, list=local.list===true, onlySaved=false, level='',status='',order='',limit=24, results=[], timer, storageOK=true;
 const dialog=$('dialog'), body=$('body'), input=$('query');
@@ -92,13 +117,25 @@ function card(a){
  const open=button(a.term,()=>lesson(a),'term'+(a.term.length>7?' long':''));open.lang='ja';open.dataset.open=a.id;
  open.setAttribute('aria-label',a.term+' · '+a.meaning);
  word.append(open,el('span','romaji',a.romaji));
- c.append(top,word,el('p','meaning',a.meaning),sentence(a,a.examples[0][0],'example'));return c;
+ const sample=el('div','sampleLine'),translation=el('p','quickTranslation',a.examples[0][2]);
+ translation.hidden=true;translation.id='translation-'+a.id;
+ const reveal=button('',()=>{
+  translation.hidden=!translation.hidden;
+  reveal.setAttribute('aria-expanded',String(!translation.hidden));
+  reveal.title=translation.hidden?L10n('Tradução'):copy('Ocultar tradução','Hide translation','隐藏译文');
+ },'quickRead','translate');
+ reveal.title=L10n('Tradução');
+ reveal.setAttribute('aria-label',reveal.title+' · '+a.term);
+ reveal.setAttribute('aria-expanded','false');reveal.setAttribute('aria-controls',translation.id);
+ sample.append(sentence(a,a.examples[0][0],'example'),reveal);
+ c.append(top,word,el('p','meaning',a.meaning),sample,translation);return c;
 }
 for(const n of ['',...levels]){
  const b=button(n?'N'+n:L10n('Todos'),()=>{level=n;render()},'');
  if(n)b.prepend(el('span','dot'));b.dataset.l=n;$('levels').append(b);
 }
 function render(reset=true){
+ updateStatus();
  if(reset)limit=24;
  const q=norm(input.value.trim());
  results=aulas.filter(a=>(!level||a.level===level)&&(!onlySaved||saved.has(a.id))&&(!status||(status==='done'?done.has(a.id):!done.has(a.id)))&&(!q||a.index.includes(q)||(q==='wo'&&a.term==='を')));
@@ -242,6 +279,9 @@ function compareVerbs(text){
  return details;
 }
 function lesson(a){
+ recent=a;
+ try{localStorage.setItem('bunpo.recent',a.id)}catch{}
+ updateStatus();
  returnId=a.id;modal(badge(a),a.term,true);$('meta').append(a.romaji);
  body.append(el('p','muted',a.meaning),el('h3','',L10n('Como formar')),el('div','pattern',a.pattern),el('p','',a.note));
  if(uiLang!=='pt'&&!detailedLessons[a.id]){
@@ -288,6 +328,7 @@ $('filters').onclick=()=>{
 };
 $('progress').onclick=()=>{
  modal(L10n('Meu estudo'),L10n('Progresso'));
+ if(recent)actionRow(button($('resumeLabel').textContent+' · '+recent.term,resumeLesson,'btn','arrow'));
  body.append(el('p','muted',done.size+L10n(' de ')+aulas.length+L10n(' estruturas estudadas · ')+saved.size+L10n(' salvas')));
  for(const l of levels){
   const all=aulas.filter(a=>a.level===l),n=all.filter(a=>done.has(a.id)).length;
