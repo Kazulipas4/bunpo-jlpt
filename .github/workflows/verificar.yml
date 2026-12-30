@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '24'
       - run: node scripts/integridade.cjs --check
+      - run: node mobile.test.cjs
       - run: node sessao.test.cjs
       - run: node seguranca.test.cjs
       - run: node verificar.mjs
