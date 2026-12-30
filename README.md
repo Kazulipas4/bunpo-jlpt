@@ -24,7 +24,7 @@ São 553 tópicos, 1.679 exemplos e 6.383 trechos comentados em português. Os n
 
 ## Perfis e competições
 
-Os perfis são opcionais e ficam no armazenamento local do navegador. Os dados do perfil são criptografados com AES-GCM usando uma chave derivada da senha com PBKDF2-SHA-256. Não há servidor de contas nem recuperação de senha. Exporte uma cópia protegida para transferir o perfil.
+Os perfis são opcionais e ficam no armazenamento local do navegador. Os dados do perfil são criptografados com AES-GCM usando uma chave derivada da senha com PBKDF2-SHA-256. A sessão é mantida neste navegador até sair, com chave não exportável no IndexedDB. Em dispositivos compartilhados, saia ao terminar. Não há servidor de contas nem recuperação de senha. Exporte uma cópia protegida para transferir o perfil.
 
 Nas competições, o nome do perfil preenche o campo de nome automaticamente. Visitantes também podem escolher um nome. Os nomes são exibidos aos participantes e não representam identidades verificadas.
 

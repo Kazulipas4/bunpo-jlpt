@@ -1,9 +1,65 @@
 "use strict";
-// Optional local accounts. The key and unlocked state live only in this tab's memory.
+// Optional local accounts. Remembered keys are non-extractable and stored in IndexedDB.
 const profiles=(()=>{
  const prefix='bunpo.profile.v1.',enc=new TextEncoder(),dec=new TextDecoder();
- const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2','bunpo.mandarin.v1'];
+ const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2'];
  let active=null,queue=Promise.resolve();
+ const marker='bunpo.session.v1';
+ function sessionDB(){
+  return new Promise((resolve,reject)=>{
+   if(!globalThis.indexedDB){reject(Error('unavailable'));return}
+   const request=indexedDB.open('bunpo.sessions.v1',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('keys');
+   request.onsuccess=()=>resolve(request.result);
+   request.onerror=()=>reject(request.error);
+   request.onblocked=()=>reject(Error('blocked'));
+  });
+ }
+ async function sessionRecord(action,value){
+  const db=await sessionDB();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('keys',action==='get'?'readonly':'readwrite'),store=tx.objectStore('keys');
+   let result;
+   if(action==='get'){const r=store.get('current');r.onsuccess=()=>{result=r.result}}
+   else if(action==='put')store.put(value,'current');
+   else {const r=store.get('current');r.onsuccess=()=>{if(!value||r.result?.token===value)store.delete('current')}}
+   tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('aborted'));
+  })}finally{db.close()}
+ }
+ async function remember(user){
+  const token=b64(fresh(24));
+  try{
+   await sessionRecord('put',{id:user.id,key:user.key,token});
+   localStorage.setItem(marker,token);user.token=token;
+  }catch{
+   try{localStorage.removeItem(marker)}catch{}
+   globalThis.window?.bunpo?.toast(tr('Não foi possível manter a sessão neste navegador.','This browser could not remember the session.','此浏览器无法保持登录状态。'));
+  }
+ }
+ async function forget(user){
+  try{if(!user?.token||localStorage.getItem(marker)===user.token)localStorage.removeItem(marker)}catch{}
+  try{await sessionRecord('delete',user?.token)}catch{}
+ }
+ async function restore(){
+  if(active)return false;
+  try{
+   const token=localStorage.getItem(marker);
+   if(!token)return false;
+   const session=await sessionRecord('get');
+   if(!session||session.token!==token||!validId(session.id)||session.key?.algorithm?.name!=='AES-GCM')return false;
+   const record=localStorage.getItem(prefix+session.id),{id,salt,iv,box}=check(record);
+   if(id!==session.id)return false;
+   const data=JSON.parse(dec.decode(await crypto.subtle.decrypt(params(id,iv),session.key,un64(box))));
+   validate(data);
+   if(active||localStorage.getItem(marker)!==token)return false;
+   active={id,salt,key:session.key,data,original:record,token};return true;
+  }catch{return false}
+ }
+ if(typeof window!=='undefined')window.addEventListener('storage',event=>{
+  if(event.key===marker&&active&&event.newValue!==active.token){
+   active=null;window.dispatchEvent(new Event('bunpo:session'));
+  }
+ });
  const normalize=s=>s.normalize('NFKC').trim().toLowerCase();
  const validId=id=>typeof id==='string'&&/^[\p{L}\p{M}\p{N}_.-]{3,32}$/u.test(id)&&normalize(id)===id;
  const validName=s=>typeof s==='string'&&/^[\p{L}\p{M}\p{N}々ー・ ._'’-]{1,30}$/u.test(s)&&!!s.trim();
@@ -60,14 +116,14 @@ const profiles=(()=>{
   id=normalize(id);
   if(active||!validId(id)||password.length<12||password.length>128)throw Error('invalid');
   const study={};
-  if(copy)for(const name of [...fields.slice(0,3),'bunpo.mandarin.v1']){
+  if(copy)for(const name of fields.slice(0,3)){
    const value=localStorage.getItem(name);if(value)study[name]=value;
   }
   const data={...details,study};
   validate(data);
   const salt=b64(fresh(16)),key=await derive(password,salt);
   const user={id,salt,data,key,original:null};
-  await save(user);active=user;
+  await save(user);active=user;await remember(user);
  }
  async function login(id,password,backup){
   id=normalize(id);
@@ -80,7 +136,7 @@ const profiles=(()=>{
   validate(data);
   const user={id,salt,data,key,original:backup?null:record};
   if(backup)await save(user);
-  active=user;
+  active=user;await remember(user);
  }
  function getItem(name){return active?active.data.study[name]??null:localStorage.getItem(name)}
  function setItem(name,value){
@@ -108,9 +164,10 @@ const profiles=(()=>{
    active=null;
   };
   if(navigator.locks)await navigator.locks.request(prefix+user.id,remove);else remove();
+  await forget(user);
  }
- async function logout(){await queue;active=null}
- return {getItem,setItem,create,login,update,logout,deleteAccount,validName,validId,normalize,tr,
+ async function logout(){await queue;const user=active;active=null;await forget(user)}
+ return {getItem,setItem,create,login,restore,update,logout,deleteAccount,validName,validId,normalize,tr,
   get current(){return active?.data??null},get id(){return active?.id??''},backup:()=>pack(active)};
 })();
 
@@ -118,7 +175,7 @@ function initProfiles(refresh){
  const {el,icon,button,dialog,body,modal,toast}=window.bunpo,{tr:t}=profiles;
  const account=document.getElementById('account');
  const login=t('Entrar','Sign in','登录'),signup=t('Criar conta','Create account','注册'),restore=t('Importar','Import','导入');
- const privateNote=t('A conta fica neste navegador. Ao recarregar ou mudar de idioma, entre de novo. Para usar em outro aparelho, exporte uma cópia.','This account stays in this browser. Sign in again after reloading or changing languages. Export a copy to move to another device.','账号保存在此浏览器。刷新或切换语言后请重新登录。可导出备份到其他设备。');
+ const privateNote=t('A sessão permanece neste navegador até você sair. Em aparelhos compartilhados, saia ao terminar. Para transferir o perfil, exporte uma cópia.','Your session stays signed in on this browser until you sign out. Sign out on shared devices. Export a copy to move your profile.','登录状态会保留在此浏览器，直到你退出。共用设备请记得退出。可导出备份转移资料。');
  const box=(tag,cls,...children)=>{const node=el(tag,cls);node.append(...children);return node};
  const sub=s=>el('p','pfNote',s);
  const label=(title,input)=>box('label','pfLabel',title,input);
@@ -278,5 +335,6 @@ function initProfiles(refresh){
   show(profiles.current?'edit':'login');
  };
  dialog.addEventListener('close',()=>{if(!dialog.open&&body.querySelector('.pfForm'))body.replaceChildren()});
+ window.addEventListener('bunpo:session',()=>{update();refresh()});
  update();
 }
