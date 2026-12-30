@@ -29,6 +29,7 @@ const liveRoom=(()=>{
    socket.onmessage=event=>{
     if(stopped||socket!==ws)return;
     if(!(event.data instanceof ArrayBuffer)||event.data.byteLength>16384)return socket.close();
+    if(buf.length+event.data.byteLength>24576)return socket.close();
     buf=Uint8Array.from([...buf,...new Uint8Array(event.data)]);
     while(buf.length>1){
      let offset=1,n=0,mult=1,b;
@@ -71,16 +72,21 @@ const liveRoom=(()=>{
   const topic='bunpo/v1/'+c.id;
   const key=await crypto.subtle.importKey('raw',Uint8Array.from(c.secret.match(/../g),part=>parseInt(part,16)),'AES-GCM',false,['encrypt','decrypt']);
   const params=iv=>({name:'AES-GCM',iv,additionalData:encoder.encode(topic+'/'+c.level+c.mode+c.count+'/'+c.seconds)});
-  let closed=false,sequence=0;
+  let closed=false,sequence=0,windowStart=Date.now(),messages=0,decrypting=0;
   const id=hex(10),last=new Map();
   async function incoming(data){
    if(closed||!(data instanceof Uint8Array)||data.length<30||data.length>2048)return;
+   const now=Date.now();
+   if(now-windowStart>=1000){windowStart=now;messages=0}
+   if(++messages>32||decrypting>=4)return;
+   decrypting++;
    let msg;
    try{
     const plain=await crypto.subtle.decrypt(params(data.slice(0,12)),key,data.slice(12));
     msg=JSON.parse(decoder.decode(plain));
-   }catch{return}
-   if(closed||!msg||msg.id===id||!/^[a-f0-9]{20}$/.test(msg.id)||!Number.isSafeInteger(msg.seq)||msg.seq<=(last.get(msg.id)||0)||last.size>50)return;
+   }catch{return}finally{decrypting--}
+   if(closed||!msg||typeof msg.id!=='string'||msg.id===id||!/^[a-f0-9]{20}$/.test(msg.id)||
+    !Number.isSafeInteger(msg.seq)||msg.seq<=(last.get(msg.id)||0)||(!last.has(msg.id)&&last.size>=50))return;
    last.set(msg.id,msg.seq);receive(msg);
   }
   const bus=typeof BroadcastChannel==='function'?new BroadcastChannel(topic):null;

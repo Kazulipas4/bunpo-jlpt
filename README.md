@@ -29,3 +29,9 @@ Os perfis são opcionais e ficam no armazenamento local do navegador. Os dados d
 Nas competições, o nome do perfil preenche o campo de nome automaticamente. Visitantes também podem escolher um nome. Os nomes são exibidos aos participantes e não representam identidades verificadas.
 
 As salas ao vivo usam um broker MQTT público com mensagens criptografadas no navegador. O convite contém a chave da sala. Compartilhe-o apenas com o oponente. O anfitrião controla a partida, portanto a pontuação ainda não tem validação independente no servidor.
+
+## Desenvolvimento e segurança
+
+Consulte [SECURITY.md](SECURITY.md) para conhecer os limites de segurança, relatar vulnerabilidades e executar os testes. As orientações de contribuição estão em [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Ao alterar JavaScript ou CSS carregado pela página, execute `node scripts/integridade.cjs` e inclua o index.html atualizado no commit.
