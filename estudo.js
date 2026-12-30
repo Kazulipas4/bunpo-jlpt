@@ -185,7 +185,7 @@ function queryLexicon(text,limit,phrase,result,fail){
   if(id===serial)fail();
  }
  try{
-  worker??=new Worker('busca.js?v=9&lang='+uiLang);
+  worker??=new Worker('busca.js?v=10&lang='+uiLang);
   worker.onmessage=({data})=>{
    if(data.error)return failure();
    if(id===serial&&data.id===id)result(data);
