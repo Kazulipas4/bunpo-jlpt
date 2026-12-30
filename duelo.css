@@ -1,0 +1,62 @@
+#studio[data-page=duelo]{--win:#147457;--loss:#bd3226;--radius:19px}
+.dark #studio[data-page=duelo]{--win:#79dbb2;--loss:#ff9c91}
+.duLayout{display:grid;grid-template-columns:1.16fr 1fr;gap:22px;align-items:start}
+.duCard{border:1px solid var(--line);box-shadow:var(--shadow);background:var(--paper);border-radius:var(--radius);padding:clamp(19px,2.2vw,32px);min-width:0}
+.duCard .duTitle{font-family:inherit;margin:0;font-size:1.4rem;line-height:1.24;letter-spacing:-.025em;outline:none}
+.duForm h3{font-size:.96rem;margin:23px 0 9px}
+.duOptions,.duActions,.duHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.duOption,.duChoice{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:550}
+.duOption{flex:1 0 auto;min-height:45px;padding:8px 15px;font-size:.96rem}
+.duOption:hover,.duChoice:not(:disabled):hover{border-color:var(--accent);background:var(--warm)}
+.duOption[aria-pressed=true]{border-color:var(--primary);background:var(--primary);color:var(--on)}
+.duMain.btn{min-height:48px;font-size:1rem;justify-content:center;flex-direction:row-reverse}
+.duForm .duMain{margin-top:28px;width:100%}
+.duResume{display:block;margin:16px auto 0;font-weight:600;color:var(--muted);padding:5px 0;font-size:.93rem}
+.duResume:hover{text-decoration:underline}
+.duBoard{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#183853,#112940 60%,#19375d);color:white;border-radius:15px;padding:24px 12px 19px}
+.duBoard:before,.duBoard:after{content:"";position:absolute;z-index:-1;inset:0;background:repeating-radial-gradient(circle at 0% 108%,transparent 0 10px,#ffb78629 11px,transparent 12px 16px);mask-image:linear-gradient(90deg,#000,transparent 49%)}
+.duBoard:after{transform:scaleX(-1);filter:hue-rotate(192deg)}
+.duVersus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.duVS{font:italic 700 1.45rem Georgia,serif;color:#e8edf5}
+.duPlayer{display:grid;justify-items:center;gap:5px}
+.duMedal{display:grid;place-items:center;width:54px;aspect-ratio:1;border-radius:50%;background:#ffdfbc;color:#b9301e;box-shadow:0 0 0 5px #ffb48222;margin:4px 0 6px}
+.duMedal svg{height:30px;width:30px;stroke-width:1.7}
+.moon .duMedal{background:#d9e9ff;color:#275b9f;box-shadow:0 0 0 5px #9dbef522}
+.duPlayer strong{font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.duCaption{font-size:.93rem;text-align:center;color:#dae5fa;margin-top:15px}
+.duInfo .duTitle{font-size:1.15rem;margin-top:22px}
+.duSteps{padding-left:1.2rem;line-height:1.5;margin:14px 0}
+.duSteps li{padding-left:4px;margin-bottom:9px}
+.duSteps li::marker{font-weight:700;color:var(--accent)}
+.duCard .duHint{margin:0;font-size:.96rem;line-height:1.55;color:var(--muted)}
+.duCenter{max-width:780px;text-align:center;margin:0 auto;scroll-margin-top:20px;overflow-wrap:anywhere}
+.duCenter>.duBoard,.duCenter>.duHint,.duCenter>.duMain{margin:17px auto}
+.duCenter>.duMain,.duCenter>.btn{display:flex;width:fit-content;margin-inline:auto}
+.duActions,.duShare{justify-content:center}
+.duShare{margin:17px auto;display:grid;gap:12px;grid-template-columns:1fr}
+.duLink{background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--ink);font-size:1rem;width:100%;min-width:0}
+.duShare .duHint:empty,.duFeedback:empty{display:none}
+.duHead{justify-content:space-between;font-size:.94rem}
+.duHead span{color:var(--muted)}
+.duProgress{display:block;margin:14px 0 24px;width:100%;height:7px;accent-color:var(--accent);border:0;border-radius:6px;overflow:hidden}
+.duProgress::-webkit-progress-bar{background:var(--tint)}
+.duProgress::-webkit-progress-value{background:var(--accent)}
+.duPrompt{font:600 clamp(2.25rem,4vw,3.4rem)/1.32 var(--jp);margin:24px 0;white-space:normal}
+.duPrompt.k{font-size:5rem}
+.duPrompt.g{font-size:clamp(1.5rem,3vw,2.3rem);margin-bottom:10px}
+.duContext{font:500 1.25rem/1.7 var(--jp);margin:0 0 20px}
+.duGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duChoice{display:flex;align-items:center;gap:12px;text-align:left;min-height:70px;padding:13px;font-size:1.04rem;line-height:1.45;overflow-wrap:anywhere}
+.duChoice b{border-radius:8px;padding:4px;min-width:29px;text-align:center;color:var(--muted);background:var(--tint);font-size:.9rem}
+.duChoice:disabled{cursor:default;opacity:.66}
+.duChoice.duRight,.duChoice.duWrong{border-color:currentColor;opacity:1;background:color-mix(in srgb,currentColor 7%,var(--paper))}
+.duGood,.duChoice.duRight{color:var(--win)}
+.duBad,.duChoice.duWrong{color:var(--loss)}
+.duFeedback{margin:18px 0 0}
+.duReview{margin-top:23px;text-align:left;border-top:1px solid var(--line);padding-top:16px}
+.duReview summary{cursor:pointer;font-weight:650}
+.duLine{border-top:1px solid var(--line);padding:14px 0;margin-top:10px;display:grid;gap:4px}
+.duLine b{font-size:1.2rem}.duLine small{color:var(--muted);font-size:.94rem}
+@media(max-width:870px){.duLayout{grid-template-columns:1fr}.duCenter{scroll-margin-top:94px}}
+@media(max-width:740px){.duCenter{scroll-margin-top:14px}.duGrid{grid-template-columns:1fr;gap:8px}.duChoice{min-height:52px;padding:9px 12px}.duPrompt{margin:14px 0}.duCard .duTitle{font-size:1.2rem}.duHead{font-size:.88rem}.duOption{padding:7px 11px}.duProgress{margin-bottom:15px}}
+@media(max-width:520px){.bar nav{grid-template-columns:repeat(6,minmax(0,1fr))}.bar nav button{grid-column:span 2}.bar nav button:nth-last-child(-n+4){grid-column:span 3}}

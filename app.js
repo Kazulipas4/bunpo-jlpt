@@ -2,6 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ trophy:'M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10',
  arrow:'M5 12h14m-6-6 6 6-6 6',
  translate:'M2 5h12M8 3v2m3 0c0 5-4 10-9 12M5 9c1 2 3 5 6 6m1 6 5-12 5 12m-8-4h6',
  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',

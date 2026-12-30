@@ -20,7 +20,7 @@ const kanjiLibrary=(()=>{
     const meanings=[pt,en,zh].flatMap(t=>t.split(/[,、]/)).map(key);
     const sounds=[...on,...kun].flatMap(s=>[key(s),key(s.split('.')[0])]).filter(Boolean);
     const terms=examples.flatMap(v=>v.map(key));
-    return {c,level,n,on,kun,words,gloss,meanings,sounds,terms};
+    return {c,level,n,on,kun,words,gloss,meanings,sounds,terms,meaningsRaw:[pt,en,zh],examples};
    });
    return records;
   }).catch(error=>{loading=null;throw error});

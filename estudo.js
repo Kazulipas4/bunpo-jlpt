@@ -19,7 +19,9 @@ const examples=aulas.flatMap(a=>a.examples);
 let page='library',worker,serial=0,delay,context=null,cleanup=()=>{},showCount=18;
 const hero=document.querySelector('.hero'),nav=document.querySelector('nav');
 const tr=(pt,en,zh)=>uiLang==='pt'?pt:bilingual(en,zh);
+$('duelLabel').textContent=tr('Competição','Duel','对战');
 const pages={
+ duelo:['対決',tr('Duelo de japonês','Japanese duel','日语对战'),tr('Duas pessoas, as mesmas perguntas. Quem acertar mais vence.','Two players, the same questions. The player with more correct answers wins.','两人回答相同的问题，答对更多者获胜。'),''],
  kanjis:kanjiLibrary.page,
  kana:['仮名',L10n('Hiragana e katakana'),L10n('Toque em um kana para ouvir o som e treinar a escrita.'),''],
  japao:['日本の歴史',L10n('Japão e Brasil'),L10n('História e relações entre os dois países em japonês falado.'),''],
@@ -32,20 +34,21 @@ function fragment(hash){
  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function setPage(name,q=''){
- if(name==='dictionary'||name==='saved'||name==='kanjis')fragment('#'+name);
+ if(name==='duelo')fragment(q||'#duelo');
+ else if(name==='dictionary'||name==='saved'||name==='kanjis')fragment('#'+name);
  else if(name==='anki')fragment('#anki');
  else if(name==='kanji')fragment('#escrita');
- else if(name!=='japao'&&name!=='kana'&&(routeHashes.includes(location.hash)||['#saved','#dictionary','#kanjis'].includes(location.hash)))fragment('');
+ else if(name!=='japao'&&name!=='kana'&&(location.hash.startsWith('#duelo')||routeHashes.includes(location.hash)||['#saved','#dictionary','#kanjis'].includes(location.hash)))fragment('');
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
  page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');hero.classList.toggle('kanaHero',name==='kana');hero.classList.toggle('ankiHero',name==='anki');const tool=pages[name];
  studio.hidden=!tool;$('biblioteca').hidden=!!tool;hero.classList.toggle('compact',!!tool);
  for(const b of nav.children)b.removeAttribute('aria-current');
  $(name==='kana'||name==='anki'?name+'Tab':name).setAttribute('aria-current','page');
- document.querySelector('.search').hidden=name==='anki'||name==='japao'||name==='kana';
+ document.querySelector('.search').hidden=name==='duelo'||name==='anki'||name==='japao'||name==='kana';
  document.querySelector('.skip').href=tool?'#studio':'#biblioteca';
  document.querySelector('.kicker').textContent=tool?tool[0]:'日本語文法';
- input.value=q;input.placeholder=tool?tool[3]:L10n('Buscar em japonês, português ou rōmaji...');
+ input.value=name==='duelo'?'':q;input.placeholder=tool?tool[3]:L10n('Buscar em japonês, português ou rōmaji...');
  input.setAttribute('aria-label',input.placeholder);input.maxLength=100;
  if(!tool){section(name==='saved');input.oninput=originalInput;$('erase').onclick=originalErase;return}
  $('title').textContent=tool[1];$('intro').textContent=tool[2];
@@ -587,9 +590,15 @@ function kanaPage(script){
  cleanup=mountKana({studio,script,change});
 }
 $('kanaTab').onclick=()=>kanaPage(lastScript);
+function duel(hash='#duelo'){
+ setPage('duelo',hash);
+ cleanup=mountDuel({studio,hash,open:duel});
+}
+$('duelo').onclick=()=>{if(page!=='duelo')duel()};
 function handleRoute(){
  const target=routeHashes.indexOf(location.hash);
- if(location.hash==='#kanjis')atlas();
+ if(location.hash==='#duelo'||location.hash.startsWith('#duelo/'))duel(location.hash);
+ else if(location.hash==='#kanjis')atlas();
  else if(location.hash==='#dictionary')lookup('');
  else if(location.hash==='#saved')setPage('saved');
  else if(target===5)card([]);

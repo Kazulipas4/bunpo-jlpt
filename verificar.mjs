@@ -201,3 +201,29 @@ await verifyWorker('pt',[['agua','水'],['gato','猫']]);
 await verifyWorker('en',[['water','水'],['eat','食べる']]);
 await verifyWorker('zh',[['朋友','友達']]);
 console.log('Buscas OK');
+
+// Invitation and result hashes must reproduce the same round across browsers.
+const duelContext=createContext({aulas:data});
+runInContext(read('languages.js'),duelContext);
+const duel=runInContext(read('duelo.js')+'\nduelEngine',duelContext);
+const entries=await kanjiCatalog.load();
+for(const level of [5,4,3,2])for(const mode of 'mkwrg')for(const count of [5,10,20]){
+ const game={seed:'ae0025af',level,mode,count};
+ const rounds=duel.make(game,entries);
+ assert.equal(new Set(rounds.map(r=>r.q.prompt)).size,count);
+ if(mode==='m')assert.equal(new Set(rounds.map(r=>r.kind)).size,4);
+ for(const r of rounds){
+  for(const i of [0,1,2])assert.equal(new Set(r.choices.map(x=>x.answers[i])).size,4);
+  assert.equal(r.choices[r.right],r.q);
+ }
+ const first=rounds.map(r=>r.right).join(''),second=rounds.map(r=>(r.right+1)%4).join('');
+ const invite=duel.parse(duel.encode({...game,first}));
+ const guest=duel.make(invite,entries);
+ assert.deepEqual(guest,rounds);
+ assert.equal(duel.points(guest,invite.first),count);
+ const result=duel.parse(duel.encode({...invite,second}));
+ assert.equal(duel.points(guest,result.second),0);
+ assert.equal(duel.encode(result),duel.encode({...game,first,second}));
+}
+for(const x of ['#duelo/1.1k5.00000000','#duelo/1.5m100.00000000','#duelo/1.5m5.00000000.0000','#duelo/1.5m5.00000000.11114','#duelo/1.5m5.00000000.00000.00000.x'])assert.equal(duel.parse(x),null);
+console.log('60 formatos de duelo OK');
