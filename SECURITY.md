@@ -26,3 +26,5 @@ node verificar.mjs
 ```
 
 Depois de alterar arquivos JavaScript ou CSS carregados pelo index.html, execute `node scripts/integridade.cjs` e inclua o index.html atualizado no commit. Os testes automatizados não substituem uma auditoria de segurança ou testes reais entre dispositivos.
+
+A integração Anki lembra a preferência e, se usada, a chave de API criptografada no IndexedDB deste navegador. Código malicioso na mesma origem pode usar a chave enquanto ela estiver armazenada. Use Desconectar no painel Anki para remover a preferência e a chave lembrada.

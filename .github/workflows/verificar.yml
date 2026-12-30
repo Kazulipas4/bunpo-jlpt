@@ -20,3 +20,4 @@ jobs:
       - run: node sessao.test.cjs
       - run: node seguranca.test.cjs
       - run: node verificar.mjs
+      - run: node anki-vault.test.cjs
