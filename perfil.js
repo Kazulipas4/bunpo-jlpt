@@ -197,10 +197,15 @@ function initProfiles(refresh){
   const img=await createImageBitmap(file);
   try{
    const n=Math.min(img.width,img.height);
-   const canvas=el('canvas');canvas.width=canvas.height=192;
-   const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,192,192);
-   ctx.drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,192,192);
-   return canvas.toDataURL('image/jpeg',.84);
+   const canvas=el('canvas'),ctx=canvas.getContext('2d');
+   for(const size of [384,320,256]){
+    canvas.width=canvas.height=size;ctx.imageSmoothingQuality='high';
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);
+    ctx.drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,size,size);
+    const data=canvas.toDataURL('image/jpeg',.9);
+    if(data.length<=240000)return data;
+   }
+   throw Error('photo');
   }finally{img.close()}
  }
  let busy=false;
