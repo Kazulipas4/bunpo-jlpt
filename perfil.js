@@ -93,8 +93,24 @@ const profiles=(()=>{
   const previous=active.data;active.data=data;
   try{await persist(active)}catch(e){active.data=previous;throw e}
  }
+ async function deleteAccount(password){
+  if(!active||typeof password!=='string'||password.length>128)throw Error('invalid');
+  const user=active;
+  await queue;
+  const record=localStorage.getItem(prefix+user.id);
+  if(record!==user.original)throw Error('conflict');
+  const {id,salt,iv,box}=check(record);
+  const key=await derive(password,salt);
+  await crypto.subtle.decrypt(params(id,iv),key,un64(box));
+  const remove=()=>{
+   if(active!==user||localStorage.getItem(prefix+user.id)!==record)throw Error('conflict');
+   localStorage.removeItem(prefix+user.id);
+   active=null;
+  };
+  if(navigator.locks)await navigator.locks.request(prefix+user.id,remove);else remove();
+ }
  async function logout(){await queue;active=null}
- return {getItem,setItem,create,login,update,logout,validName,validId,normalize,tr,
+ return {getItem,setItem,create,login,update,logout,deleteAccount,validName,validId,normalize,tr,
   get current(){return active?.data??null},get id(){return active?.id??''},backup:()=>pack(active)};
 })();
 
@@ -208,7 +224,24 @@ function initProfiles(refresh){
     catch{error(t('Exporte uma cópia antes de fechar esta aba.','Export a copy before closing this tab.','请先导出备份再关闭页面。'))}
     finally{busy=false}
    },'btn pfSignout');
-   form.append(box('div','pfActions',backup,leave));
+   const deletion=box('div','pfDelete');
+   deletion.hidden=true;
+   const verify=input('password','current-password',t('Senha atual','Current password','当前密码'),128);
+   verify.required=false;
+   const removeAccount=button(t('Excluir permanentemente','Delete permanently','永久删除'),async()=>{
+    if(busy||!verify.value)return;
+    if(!confirm(t('Excluir este perfil e todo o progresso local dele? Esta ação não pode ser desfeita.','Delete this profile and all its local progress? This cannot be undone.','删除此资料及其本地学习进度？此操作无法撤销。')))return;
+    const password=verify.value;verify.value='';busy=true;removeAccount.disabled=true;
+    try{await profiles.deleteAccount(password);dialog.close();update();refresh();toast(t('Perfil excluído.','Profile deleted.','资料已删除。'))}
+    catch{error(t('Não foi possível excluir. Confira a senha e se o perfil mudou em outra aba.','Could not delete. Check your password and whether the profile changed in another tab.','删除失败，请检查密码及其他标签页中的资料变更。'))}
+    finally{busy=false;removeAccount.disabled=false}
+   },'btn pfSignout');
+   verify.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();removeAccount.click()}});
+   deletion.append(sub(t('A exclusão remove o perfil deste navegador. Cópias exportadas permanecem com você.','Deletion removes this profile from this browser. Exported backups remain yours.','删除会移除此浏览器中的资料。已导出的备份仍然保留。')),label(t('Confirme com sua senha','Confirm with your password','输入密码确认'),verify),removeAccount);
+   const revealDelete=button(t('Excluir perfil','Delete profile','删除资料'),()=>{
+    deletion.hidden=!deletion.hidden;if(!deletion.hidden)verify.focus();else verify.value='';
+   },'btn pfSignout');
+   form.append(box('div','pfActions',backup,leave,revealDelete),deletion);
   }else form.append(button(t('Continuar como visitante','Continue as guest','以游客身份继续'),()=>dialog.close(),'pfGuest'));
   form.append(sub(privateNote));
   form.onsubmit=async event=>{
