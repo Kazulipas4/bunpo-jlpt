@@ -24,12 +24,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  try{
   await a.send({kind:'join',name:'花子',photo:'data:image/jpeg;base64,/9j/test'});
   for(let i=0;i<50&&!received.length;i++)await wait(10);
-  assert.equal(received.length,1);assert.equal(received[0].name,'花子');assert.equal(received[0].photo,'data:image/jpeg;base64,/9j/test');
+  assert.equal(received.length,1);assert.equal(received[0].name,'花子');
+  const large='data:image/jpeg;base64,'+'A'.repeat(40000);
+  await a.send({kind:'join',name:'花子',photo:large});
+  for(let i=0;i<50&&received.length<2;i++)await wait(10);
+  assert.equal(received[1].photo,large);assert.equal(received[0].photo,'data:image/jpeg;base64,/9j/test');
   const peers=[...buses.values()][0],receiver=[...peers].find(p=>p.last);
   receiver.onmessage({data:receiver.last});
   const bad=Uint8Array.from(receiver.last);bad[bad.length-1]^=1;
   receiver.onmessage({data:bad});
-  await wait(100);assert.equal(received.length,1);
+  await wait(100);assert.equal(received.length,2);
   for(let i=0;i<60;i++)await a.send({kind:'join',name:'花子'});
   await wait(100);assert(received.length<=33);
  }finally{a.close();b.close()}

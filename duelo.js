@@ -135,10 +135,12 @@ function mountDuel({studio,hash,open}){
    try{
     const img=new Image();img.src=photo;await img.decode();
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-    for(const size of [40,32,24]){
-     canvas.width=canvas.height=size;ctx.drawImage(img,0,0,size,size);
-     const data=canvas.toDataURL('image/jpeg',.55);
-     if(data.length<=1400&&liveRoom.validPhoto(data))return data;
+    for(const size of [192,160,128,96]){
+     canvas.width=canvas.height=size;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,size,size);
+     for(const quality of [.9,.82,.74]){
+      const data=canvas.toDataURL('image/jpeg',quality);
+      if(liveRoom.validPhoto(data))return data;
+     }
     }
    }catch{}
    return '';

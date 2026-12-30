@@ -4,7 +4,7 @@ const liveRoom=(()=>{
  const hex=n=>Array.from(bytes(n),b=>b.toString(16).padStart(2,'0')).join('');
  const make=c=>'#duelo/live.'+c.level+c.mode+c.count+'.'+c.seconds+'.'+hex(16)+'.'+hex(32);
  function validPhoto(value){
-  if(typeof value!=='string'||value.length>1400||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value))return false;
+  if(typeof value!=='string'||value.length>48000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value))return false;
   try{
    const raw=atob(value.split(',')[1]),byte=i=>raw.charCodeAt(i);
    if(raw.length<12||byte(0)!==255||byte(1)!==216||byte(raw.length-2)!==255||byte(raw.length-1)!==217)return false;
@@ -16,7 +16,7 @@ const liveRoom=(()=>{
     if([192,193,194].includes(marker)){
      if(length<8)return false;
      const height=byte(i+3)*256+byte(i+4),width=byte(i+5)*256+byte(i+6);
-     return width>0&&height>0&&width<=64&&height<=64;
+     return width>0&&height>0&&width<=192&&height<=192;
     }
     if(marker===218||marker===217)return false;
     i+=length;
@@ -49,9 +49,9 @@ const liveRoom=(()=>{
    socket.onopen=()=>socket.send(frame(16,[...field('MQTT'),4,2,0,30,...field('bp'+hex(10))]));
    socket.onmessage=event=>{
     if(stopped||socket!==ws)return;
-    if(!(event.data instanceof ArrayBuffer)||event.data.byteLength>16384)return socket.close();
-    if(buf.length+event.data.byteLength>24576)return socket.close();
-    buf=Uint8Array.from([...buf,...new Uint8Array(event.data)]);
+    if(!(event.data instanceof ArrayBuffer)||event.data.byteLength>131072)return socket.close();
+    if(buf.length+event.data.byteLength>131072)return socket.close();
+    const joined=new Uint8Array(buf.length+event.data.byteLength);joined.set(buf);joined.set(new Uint8Array(event.data),buf.length);buf=joined;
     while(buf.length>1){
      let offset=1,n=0,mult=1,b;
      do{
@@ -59,7 +59,7 @@ const liveRoom=(()=>{
       if(offset>=buf.length)return;
       b=buf[offset++];n+=(b&127)*mult;mult*=128;
      }while(b&128);
-     if(n>8192)return socket.close();
+     if(n>65536)return socket.close();
      if(offset+n>buf.length)return;
      const type=buf[0],body=buf.slice(offset,offset+n);buf=buf.slice(offset+n);
      if(type===32&&body[1]===0)socket.send(frame(130,[0,1,...name,0]));
@@ -85,7 +85,7 @@ const liveRoom=(()=>{
   }
   open();
   return {
-   send(data){if(ready&&ws.readyState===1&&ws.bufferedAmount<16384)ws.send(frame(48,[...name,...data]))},
+   send(data){if(ready&&ws.readyState===1&&ws.bufferedAmount<131072)ws.send(frame(48,[...name,...data]))},
    close(){stopped=true;clearTimeout(watchdog);clearTimeout(retry);clearInterval(ping);clearTimeout(pingTimeout);ws.close()}
   };
  }
@@ -93,13 +93,14 @@ const liveRoom=(()=>{
   const topic='bunpo/v1/'+c.id;
   const key=await crypto.subtle.importKey('raw',Uint8Array.from(c.secret.match(/../g),part=>parseInt(part,16)),'AES-GCM',false,['encrypt','decrypt']);
   const params=iv=>({name:'AES-GCM',iv,additionalData:encoder.encode(topic+'/'+c.level+c.mode+c.count+'/'+c.seconds)});
-  let closed=false,sequence=0,windowStart=Date.now(),messages=0,decrypting=0;
+  let closed=false,sequence=0,windowStart=Date.now(),messages=0,receivedBytes=0,decrypting=0;
   const id=hex(10),last=new Map();
   async function incoming(data){
-   if(closed||!(data instanceof Uint8Array)||data.length<30||data.length>2048)return;
+   if(closed||!(data instanceof Uint8Array)||data.length<30||data.length>49152)return;
    const now=Date.now();
-   if(now-windowStart>=1000){windowStart=now;messages=0}
-   if(++messages>32||decrypting>=4)return;
+   if(now-windowStart>=1000){windowStart=now;messages=0;receivedBytes=0}
+   receivedBytes+=data.length;
+   if(++messages>32||receivedBytes>262144||decrypting>=4)return;
    decrypting++;
    let msg;
    try{
@@ -136,8 +137,9 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
  const names=[...defaults],photos=['',''],mine=host?0:1;
  photos[mine]=liveRoom.validPhoto(initialPhoto)?initialPhoto:'';
  let localName=initialName||defaults[mine];names[mine]=localName;
- let opened=now(),photoReceived=false,photoAck=false;
+ let opened=now(),photoReceived=false,photoAck=false,peerPhotoVersion=0;
  function acceptPhoto(m,side){
+  if(m.photoVersion===2)peerPhotoVersion=2;
   if(m.ack===true)photoAck=true;
   if(!photoReceived&&liveRoom.validPhoto(m.photo)){
    photos[side]=m.photo;photoReceived=true;
@@ -164,8 +166,8 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   if(!pipe||stop)return;
   if(host){
    if(!peer)return;
-   pipe.send({kind:'state',to:peer,phase,index,ms:Math.max(0,Math.ceil(deadline-now())),a,b,locked:answer>=0,name:names[0],photo:photoAck?'':photos[0],ack:!!photos[1],echo:sentAt?sentAt+now()-lastSeen:0});
-  }else pipe.send({kind:'join',index,answer,name:names[1],photo:photoAck?'':photos[1],ack:!!photos[0],stamp:now()});
+   pipe.send({kind:'state',to:peer,phase,index,ms:Math.max(0,Math.ceil(deadline-now())),a,b,locked:answer>=0,name:names[0],photoVersion:2,photo:peerPhotoVersion===2&&!photoAck?photos[0]:'',ack:!!photos[1],echo:sentAt?sentAt+now()-lastSeen:0});
+  }else pipe.send({kind:'join',index,answer,name:names[1],photoVersion:2,photo:peerPhotoVersion===2&&!photoAck?photos[1]:'',ack:!!photos[0],stamp:now()});
  }
  function change(to,ms){
   phase=to;deadline=now()+ms;
@@ -188,7 +190,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   if(host){
    if(m.kind!=='join')return;
    if(peer&&peer!==m.id){
-    if(phase==='wait'&&now()-lastSeen>8000){peer='';names[1]=defaults[1];photos[1]='';photoReceived=false;photoAck=false}
+    if(phase==='wait'&&now()-lastSeen>8000){peer='';names[1]=defaults[1];photos[1]='';photoReceived=false;photoAck=false;peerPhotoVersion=0}
     else{pipe.send({kind:'full',to:m.id});return}
    }
    const joined=!peer;

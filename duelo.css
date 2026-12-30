@@ -87,3 +87,8 @@
 .lvPlayer .duAvatar{width:32px;height:32px}
 .lvScore .lvPlayer:last-child{justify-content:flex-end}
 @media(max-width:520px){.lvPlayer{gap:4px}.lvPlayer .duAvatar{width:25px;height:25px}.lvScore{padding:9px 6px!important}}
+
+/* High-resolution avatars are rendered at their display size. */
+.duPlayer .duAvatar{width:64px;height:64px}
+.lvPlayer .duAvatar{width:40px;height:40px}
+@media(max-width:520px){.duPlayer .duAvatar{width:54px;height:54px}.lvPlayer .duAvatar{width:30px;height:30px}}
