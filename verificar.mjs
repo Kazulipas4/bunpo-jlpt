@@ -285,3 +285,12 @@ for(const level of [5,4,3,2])for(const mode of 'rkwmg')for(const seconds of [5,1
 }
 assert.equal(live.parse('#duelo/live.5r20.99.invalid'),null);
 console.log('80 combinações de nível, categoria e tempo ao vivo OK');
+
+const mandarin=runInContext(read('mandarim.js')+'\nmandarinLessons',createContext({}));
+assert.equal(mandarin.length,12);
+for(const [pt,en,zh,segments,translations] of mandarin){
+ assert([pt,en,zh,...translations].every(s=>typeof s==='string'&&s.trim()));
+ assert.equal(translations.length,3);
+ assert(segments.length>=2&&segments.every(s=>s.length===5&&s.every(v=>v.trim())));
+}
+console.log('12 lições de mandarim OK');

@@ -2,7 +2,7 @@
 // Optional local accounts. The key and unlocked state live only in this tab's memory.
 const profiles=(()=>{
  const prefix='bunpo.profile.v1.',enc=new TextEncoder(),dec=new TextDecoder();
- const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2'];
+ const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2','bunpo.mandarin.v1'];
  let active=null,queue=Promise.resolve();
  const normalize=s=>s.normalize('NFKC').trim().toLowerCase();
  const validId=id=>typeof id==='string'&&/^[\p{L}\p{M}\p{N}_.-]{3,32}$/u.test(id)&&normalize(id)===id;
@@ -60,7 +60,7 @@ const profiles=(()=>{
   id=normalize(id);
   if(active||!validId(id)||password.length<12||password.length>128)throw Error('invalid');
   const study={};
-  if(copy)for(const name of fields.slice(0,3)){
+  if(copy)for(const name of [...fields.slice(0,3),'bunpo.mandarin.v1']){
    const value=localStorage.getItem(name);if(value)study[name]=value;
   }
   const data={...details,study};
