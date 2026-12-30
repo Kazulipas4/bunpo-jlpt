@@ -70,3 +70,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Acento tonal japonês (Tóquio)
+A notação de acento tonal foi fornecida por Uros O. por meio da base de dados gratuita Kanjium.
+https://github.com/mifunetoshiro/kanjium/tree/9ebca4589565c696e7c39e089e2e928ad65f678c
+https://github.com/mifunetoshiro/kanjium/blob/9ebca4589565c696e7c39e089e2e928ad65f678c/data/source_files/raw/accents.txt
+CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+Os dados foram normalizados para hiragana, filtrados para posições numéricas válidas e divididos em arquivos TSV. Variantes são preservadas. Os arquivos derivados em dados/pitch são distribuídos sob CC BY-SA 4.0.
