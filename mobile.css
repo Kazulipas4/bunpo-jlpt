@@ -1,0 +1,52 @@
+/* Compact navigation and touch controls on small screens. */
+#mobileSections{display:none}
+@media(max-width:1100px){
+ .bar.wrap{width:92%;height:auto;min-height:0;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;padding:8px 0}
+ .bar .brand{order:0;margin-right:auto;flex-shrink:0}
+ .bar .tools{order:1;margin:0;display:flex;align-items:center;gap:3px;padding:0;border:0}
+ .bar #account{order:2;margin:0;flex-shrink:0}
+ .bar .studyStatus{display:none}
+ .bar #mode,.bar #progress,.bar #account{width:40px;height:40px;min-height:40px;flex-shrink:0}
+ .bar #progress{font-size:0;gap:0;padding:0}
+ .bar #language{min-height:40px}
+ .bar.mobileReady #mobileSections{display:flex;order:3;width:100%;min-height:44px;justify-content:flex-start;gap:9px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--tint);color:var(--ink);text-align:left}
+ #mobileSections strong{font-weight:550;color:var(--accent);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #mobileSections::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 3px 4px 4px;flex-shrink:0}
+ #mobileSections[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:0}
+ .bar nav,.bar.mobileReady nav{order:4;width:100%;height:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;overflow:visible}
+ .bar.mobileReady:not(.sectionsOpen) nav{display:none}
+ .bar nav .navLabel{display:none}
+ .bar nav button,.bar nav button:nth-last-child(-n+4){display:flex;grid-column:auto;min-width:0;min-height:44px;height:auto;padding:6px 3px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:.86rem;line-height:1.25;letter-spacing:0;white-space:normal;gap:4px}
+ .bar nav button[aria-current]{background:var(--warm,var(--tint));border-color:var(--accent)}
+ .bar nav button[aria-current]::after{display:none}
+ .bar nav button svg,.bar nav #kanaTab span,.bar nav #kanjis>span:first-child{display:none}
+}
+@media(min-width:741px) and (max-width:1100px){
+ .bar nav,.bar.mobileReady nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:740px){
+ .search{min-width:0}
+ .search input{min-width:0;width:100%}
+ .akResults{width:100%;max-width:100%}
+ .akForm,.akSide,.akColumns>*,.inkWork>*,.duLayout>*,.kaLayout>*,.kjLayout>*,.columns>*,.lexgrid>*{min-width:0}
+ .inkPractice .inkSheet{width:min(100%,365px);height:auto;margin:12px auto}
+ .inkSheet canvas{touch-action:none}
+ dialog{width:calc(100% - 16px);max-width:660px;max-height:calc(100dvh - 20px);overscroll-behavior:contain}
+ #body{overflow-wrap:anywhere}
+ .actions,.akActions,.akTools,.inkTransport,.kaBar,.kaListen,.pfTabs{flex-wrap:wrap}
+ .akPair,.pfPair{min-width:0}
+ .akForm input,.akForm textarea,.pfForm input,.pfForm textarea,.search input{font-size:1rem}
+ footer.wrap{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+ .bar.wrap{width:94%;gap:4px}
+ .bar .brand{font-size:1.35rem;gap:4px}
+ .bar .brand img{display:none}
+ .bar #language{max-width:92px;padding-left:8px}
+ .bar .langPicker span:first-child{display:none}
+ .bar #mode,.bar #progress,.bar #account{width:36px;height:40px;min-height:40px}
+ .bar nav button,.bar nav button:nth-last-child(-n+4){font-size:.8rem}
+}
+@media(pointer:coarse) and (max-width:900px){
+ button.btn,.inkTools .inkRound,.quickRead,.save{min-height:44px}
+}
