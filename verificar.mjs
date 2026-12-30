@@ -227,3 +227,42 @@ for(const level of [5,4,3,2])for(const mode of 'mkwrg')for(const count of [5,10,
 }
 for(const x of ['#duelo/1.1k5.00000000','#duelo/1.5m100.00000000','#duelo/1.5m5.00000000.0000','#duelo/1.5m5.00000000.11114','#duelo/1.5m5.00000000.00000.00000.x'])assert.equal(duel.parse(x),null);
 console.log('60 formatos de duelo OK');
+
+// Exercise optional accounts with a throwaway, memory-only store.
+import {webcrypto} from 'node:crypto';
+const memory=new Map();
+const browser=createContext({crypto:webcrypto,TextEncoder,TextDecoder,btoa,atob,navigator:{},
+ localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)}});
+const accounts=runInContext(read('perfil.js')+'\nprofiles',browser);
+duelContext.profiles=accounts;
+const namedGame={level:3,mode:'w',count:5,seed:'f0000001',first:'01320',second:'02103',host:'山田 太郎',guest:'はるか'};
+assert.equal(duel.parse(duel.encode(namedGame)).guest,namedGame.guest);
+assert.equal(duel.parse(duel.encode(namedGame)).host,namedGame.host);
+assert.equal(duel.parse(duel.encode(namedGame)+'~other'),null);
+assert.equal(duel.parse('#duelo/1.5m5.aa0025af~%ZZ~'),null);
+const pwd=webcrypto.randomUUID(),personal={name:'サクラ',bio:'夢と希望',level:'3',photo:''};
+accounts.setItem('bunpo.recent','n5-1');
+await accounts.create('user_1',pwd,personal,true);
+assert.equal(accounts.getItem('bunpo.recent'),'n5-1');
+accounts.setItem('bunpo.recent','n4-3');
+await accounts.update({...personal,name:'さくら'});
+const backup=await accounts.backup();
+assert(!backup.includes('さくら')&&!backup.includes(pwd)&&!backup.includes('n4-3'));
+await accounts.logout();
+assert.equal(accounts.getItem('bunpo.recent'),'n5-1');
+await assert.rejects(accounts.login('user_1','wrong password'));
+await assert.rejects(accounts.create('user_1',pwd,personal));
+await accounts.create('user_2',pwd,personal);
+assert.equal(accounts.getItem('bunpo.recent'),null);
+await accounts.logout();
+await accounts.login('user_1',pwd);
+assert.equal(accounts.current.name,'さくら');
+assert.equal(accounts.getItem('bunpo.recent'),'n4-3');
+await accounts.logout();
+memory.clear();
+const tamper=JSON.parse(backup);tamper.iv=btoa('twelve-bytes');
+await assert.rejects(accounts.login('user_1',pwd,JSON.stringify(tamper)));
+await accounts.login('user_1',pwd,backup);
+assert.equal(accounts.getItem('bunpo.recent'),'n4-3');
+await accounts.logout();
+console.log('Perfis, separação de progresso e cópia protegida OK');

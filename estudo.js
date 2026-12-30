@@ -242,7 +242,7 @@ window.bunpo.lookup=lookup;
 const fields=[L10n('Palavra'),L10n('Leitura'),L10n('Significado'),L10n('Frase em japonês'),L10n('Tradução da frase'),L10n('Classe ou observação'),L10n('Leitura da frase')];
 const prefsKey='bunpo.anki.v2';
 let prefs={};
-try{prefs=JSON.parse(localStorage.getItem(prefsKey))||{}}catch{}
+try{prefs=JSON.parse(profiles.getItem(prefsKey))||{}}catch{}
 let session=null;
 async function callAnki(action,params={},key=''){
  const payload={action,version:6,params};if(key)payload.key=key;
@@ -427,7 +427,7 @@ function card(values){
  function save(){
   if(!names.length)return;
   prefs={deck:deck.value,model:model.value,names,values:mapping.map(m=>canonical[choices.indexOf(m.value)])};
-  try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}
+  try{profiles.setItem(prefsKey,JSON.stringify(prefs))}catch{}
  }
  function auto(name,i){
   const same=prefs.model===model.value&&prefs.names?.[i]===name;
@@ -606,6 +606,16 @@ function handleRoute(){
  else if(target===2)write(lastCharacter);
  else if(target>=0){period=target*7;readJapan()}
 }
+initProfiles(()=>{
+ const duelHash=page==='duelo'&&location.hash.startsWith('#duelo/')?location.hash:'';
+ session=null;tagPreset=uiLang==='pt'?'bunpo japones':'bunpo japanese';added=0;
+ prefs={};inkRecords={};context=null;writingLine=null;lastCharacter='水';
+ try{prefs=JSON.parse(profiles.getItem(prefsKey))||{};inkRecords=JSON.parse(profiles.getItem(scoreKey))||{}}catch{}
+ Object.assign(kanjiLibrary.state,{level:0,selected:'水',text:'',writing:false,limit:36});
+ setPage('library');window.bunpo.refreshAccount();
+ if(duelHash&&profiles.current)duel(duelHash);
+ else window.scrollTo(0,0);
+});
 handleRoute();
 window.addEventListener('hashchange',handleRoute);
 })();

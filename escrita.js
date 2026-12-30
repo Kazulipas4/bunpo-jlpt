@@ -16,7 +16,7 @@ const inkPrefs={mode:0,grid:true,speed:1,pack:0,brush:0};
 const scoreKey='bunpo.escrita.v1';
 let inkRecords={};
 try{
- const saved=JSON.parse(localStorage.getItem(scoreKey));
+ const saved=JSON.parse(profiles.getItem(scoreKey));
  if(saved&&typeof saved==='object'&&!Array.isArray(saved))inkRecords=saved;
 }catch{}
 
@@ -295,7 +295,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
    const average=Math.round(trace.reduce((sum,entry)=>sum+entry.score,0)/N);
    result.firstChild.textContent=L10n('Concluído · ')+average+'%';
    inkRecords[c]={best:Math.max(Number(inkRecords[c]?.best)||0,average)};
-   try{localStorage.setItem(scoreKey,JSON.stringify(inkRecords))}catch{toast(L10n('O resultado ficará somente nesta sessão.'))}
+   try{profiles.setItem(scoreKey,JSON.stringify(inkRecords))}catch{toast(L10n('O resultado ficará somente nesta sessão.'))}
    selected?.classList.add('learned');statsUpdate();reveal(true);showStep(N-1);
    say(L10n('Você completou ')+c+L10n('! Veja sua escrita ou avance para o próximo.'),'good');
   }

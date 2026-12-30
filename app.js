@@ -2,6 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
  trophy:'M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10',
  arrow:'M5 12h14m-6-6 6 6-6 6',
  translate:'M2 5h12M8 3v2m3 0c0 5-4 10-9 12M5 9c1 2 3 5 6 6m1 6 5-12 5 12m-8-4h6',
@@ -37,7 +38,7 @@ for(const el of document.querySelectorAll('[data-icon]'))el.prepend(icon(el.data
 const levels=['5','4','3','2'], byId=new Map(aulas.map(a=>[a.id,a]));
 const key='bunpo.jlpt.v1';
 let local={};
-try{local=JSON.parse(localStorage.getItem(key))||{}}catch{}
+try{local=JSON.parse(profiles.getItem(key))||{}}catch{}
 function loadSet(k){return new Set(Array.isArray(local[k])?local[k].filter(id=>byId.has(id)):[])}
 const copy=(pt,en,zh)=>uiLang==='pt'?pt:bilingual(en,zh);
 $('studyNav').textContent=copy('Estudar','Study','学习');
@@ -46,7 +47,7 @@ $('overviewTitle').textContent=L10n('Progresso');
 $('overview').onclick=()=>$('progress').click();
 $('resumeLabel').textContent=copy('Continuar','Resume','继续学习');
 let recent;
-try{recent=byId.get(localStorage.getItem('bunpo.recent'))}catch{}
+try{recent=byId.get(profiles.getItem('bunpo.recent'))}catch{}
 function updateStatus(){
  const size=aulas.length;
  $('meter').max=size;$('meter').value=done.size;
@@ -67,7 +68,7 @@ let dark=local.dark===true, list=local.list===true, onlySaved=false, level='',st
 const dialog=$('dialog'), body=$('body'), input=$('query');
 function toast(msg){const t=document.querySelector('.toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)}
 function persist(){
- try{localStorage.setItem(key,JSON.stringify({saved:[...saved],done:[...done],dark,list}));storageOK=true}
+ try{profiles.setItem(key,JSON.stringify({saved:[...saved],done:[...done],dark,list}));storageOK=true}
  catch{storageOK=false;toast(L10n('Armazenamento indisponível. Alterações valem só nesta sessão.'))}
 }
 function appearance(){
@@ -289,7 +290,7 @@ function compareVerbs(text){
 }
 function lesson(a){
  recent=a;
- try{localStorage.setItem('bunpo.recent',a.id)}catch{}
+ try{profiles.setItem('bunpo.recent',a.id)}catch{}
  updateStatus();
  returnId=a.id;modal(badge(a),a.term,true);$('meta').append(a.romaji);
  body.append(el('p','muted',a.meaning),el('h3','',L10n('Como formar')),el('div','pattern',a.pattern),el('p','',a.note));
@@ -411,5 +412,14 @@ function play(batch){
  question();
 }
 $('practice').onclick=practice;render();
-window.bunpo={el,button,jp,icon,choice,section,modal,lesson,body,dialog,toast};
+function refreshAccount(){
+ local={};recent=null;
+ try{local=JSON.parse(profiles.getItem(key))||{};recent=byId.get(profiles.getItem('bunpo.recent'))}catch{}
+ saved.clear();done.clear();
+ for(const id of loadSet('saved'))saved.add(id);
+ for(const id of loadSet('done'))done.add(id);
+ list=local.list===true;dark=local.dark===true;
+ appearance();render();
+}
+window.bunpo={refreshAccount,el,button,jp,icon,choice,section,modal,lesson,body,dialog,toast};
 })();

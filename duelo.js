@@ -4,14 +4,25 @@ const duelEngine=(()=>{
  const grammar=aulas.map(a=>({level:+a.level,prompt:a.term,context:a.examples[0][0],answers:[a.meaning,...lessonsByLanguage[a.id].slice(0,2)]}));
  const kinds=['k','w','r','g'];
  function parse(hash){
-  if(typeof hash!=='string'||hash.length>90)return null;
-  const match=/^#duelo\/1\.([2-5])([mkwrg])(5|10|20)\.([0-9a-f]{8})(?:\.([0-3]+)(?:\.([0-3]+))?)?$/.exec(hash);
+  if(typeof hash!=='string'||hash.length>900)return null;
+  const [core,...names]=hash.split('~');
+  if(names.length>2)return null;
+  try{
+   for(let j=0;j<names.length;j++){
+    names[j]=decodeURIComponent(names[j]);
+    if(names[j]&&!profiles.validName(names[j]))return null;
+   }
+  }catch{return null}
+  const match=/^#duelo\/1\.([2-5])([mkwrg])(5|10|20)\.([0-9a-f]{8})(?:\.([0-3]+)(?:\.([0-3]+))?)?$/.exec(core);
   if(!match)return null;
   const [,level,mode,count,seed,first='',second='']=match;
   if([first,second].some(v=>v&&v.length!==+count))return null;
-  return {level:+level,mode,count:+count,seed,first,second};
+  if(names[1]&&!second)return null;
+  return {level:+level,mode,count:+count,seed,first,second,host:names[0]||'',guest:names[1]||''};
  }
- const encode=({level,mode,count,seed,first,second})=>['#duelo/1',level+mode+count,seed,first,second].filter(Boolean).join('.');
+ const encode=({level,mode,count,seed,first,second,host='',guest=''})=>
+  ['#duelo/1',level+mode+count,seed,first,second].filter(Boolean).join('.')+
+  (host||guest?'~'+encodeURIComponent(host)+(guest?'~'+encodeURIComponent(guest):''):'');
  // A fixed shuffle keeps both players' questions and answer positions identical in any UI language.
  function make(game,entries){
   let state=parseInt(game.seed,16);
@@ -62,7 +73,7 @@ function mountDuel({studio,hash,open}){
  const i=['pt','en','zh'].indexOf(uiLang),t=(...strings)=>strings[i];
  const topics={m:t('Misto','Mixed','综合'),k:t('Kanjis','Kanji','汉字'),w:t('Palavras','Words','词汇'),r:t('Leituras','Readings','读音'),g:t('Gramática','Grammar','语法')};
  const questions={k:t('O que significa este kanji?','What does this kanji mean?','这个汉字是什么意思？'),w:t('O que significa esta palavra?','What does this word mean?','这个词是什么意思？'),r:t('Como se lê esta palavra?','How do you read this word?','这个词怎么读？'),g:t('O que esta estrutura indica na frase?','What does this pattern express here?','这个句型在这里表示什么？')};
- const sun=t('Sol','Sun','太阳'),moon=t('Lua','Moon','月亮'),newGame=t('Nova partida','New match','新对战');
+ const newGame=t('Nova partida','New match','新对战');
  const lastKey='bunpo.duel.last',saveKey='bunpo.duel.v1';
  const row=(cls,...nodes)=>{const d=el('div',cls);d.append(...nodes);return d};
  const hint=s=>el('p','duHint',s);
@@ -72,9 +83,13 @@ function mountDuel({studio,hash,open}){
  const config=parse(hash);
  let alive=true,rounds=[],picks='',answered=false;
  const summary=c=>'N'+c.level+' · '+topics[c.mode]+' · '+c.count+' '+t('questões','questions','题');
+ const sun=config?.host||t('Sol','Sun','太阳'),moon=config?.guest||t('Lua','Moon','月亮');
  const player=config?.first?moon:sun;
- function store(key,value){try{localStorage.setItem(key,value)}catch{}}
- function read(key){try{return localStorage.getItem(key)||''}catch{return ''}}
+ const shareName=el('input');shareName.type='checkbox';
+ const alias=profiles.current?.name||'';
+ const consent=()=>{const field=el('label','pfCheck');field.append(shareName,t('Incluir meu nome no link','Include my name in the link','链接中显示我的名字')+' · '+alias);return field};
+ function store(key,value){try{profiles.setItem(key,value)}catch{}}
+ function read(key){try{return profiles.getItem(key)||''}catch{return ''}}
  function display(...content){
   if(!alive)return;
   studio.replaceChildren(...content);
@@ -93,10 +108,10 @@ function mountDuel({studio,hash,open}){
  }
  function start(c){
   const seed=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
-  open(encode({level:c.level,mode:c.mode,count:c.count,seed}));
+  open(encode({level:c.level,mode:c.mode,count:c.count,seed,host:shareName.checked?alias:''}));
  }
  function setup(){
-  const c={level:5,mode:'m',count:10};
+  const c={level:Number(profiles.current?.level||5),mode:'m',count:10};
   const form=row('duCard duForm',h(t('Criar desafio','Create a challenge','创建挑战')));
   function group(title,key,items){
    const area=row('duOptions');
@@ -123,6 +138,7 @@ function mountDuel({studio,hash,open}){
    t('Peça o link do placar de volta para ver o resultado dos dois.','Ask Moon to send back the scoreboard link to see both results.','请对方发回比分链接，查看双方成绩。')
   ])steps.append(el('li','',step));
   info.append(steps,hint(t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。')));
+  if(alias)form.append(consent());
   form.append(main(t('Começar minha rodada','Start my round','开始我的回合'),()=>start(c)));
   const last=read(lastKey),lastGame=parse(last);
   if(lastGame)form.append(button(t('Retomar','Reopen','继续')+' · '+summary(lastGame),()=>open(last),'duResume'));
@@ -130,13 +146,13 @@ function mountDuel({studio,hash,open}){
  }
  function invite(){
   const card=row('duCard duCenter',h(t('Você recebeu um desafio!','You’ve been challenged!','你收到了一份挑战！')),scorePanel('?','–',summary(config)),
-    hint(t('Você joga como Lua. A pontuação de Sol aparece quando você terminar.','You play as Moon. Sun’s score will appear when you finish.','你将代表月亮，完成后可查看太阳的得分。')),
+    hint(t('Você joga como Lua. O placar aparece quando terminar.','You play as Moon. Scores appear when you finish.','你将代表月亮，完成后可查看比分。')),
     main(t('Aceitar e jogar','Accept and play','接受挑战'),()=>{store(lastKey,hash);play()}),back());
   display(card);
  }
  function share(link,label){
   const url=new URL(location.pathname,location.origin);
-  url.searchParams.set('v','13');url.hash=link;
+  url.searchParams.set('v','14');url.hash=link;
   const field=el('input','duLink');field.value=url.href;field.readOnly=true;field.setAttribute('aria-label',label);field.onclick=()=>field.select();
   const message=hint('');message.setAttribute('role','status');
   const manual=()=>{field.focus();field.select();message.textContent=t('Copie o link selecionado.','Copy the selected link.','请复制选中的链接。')};
@@ -176,7 +192,7 @@ function mountDuel({studio,hash,open}){
  }
  function ready(){
   if(config.first){
-   const result=encode({...config,second:picks});
+   const result=encode({...config,second:picks,guest:shareName.checked?alias:''});
    store(lastKey,result);open(result);return;
   }
   const link=encode({...config,first:picks});
@@ -218,6 +234,7 @@ function mountDuel({studio,hash,open}){
    const next=main(final?(config.first?t('Ver placar','See scores','查看比分'):t('Gerar convite','Get invite link','生成邀请')):t('Próxima questão','Next question','下一题'),play);
    feedback.append(el('b',good?'duGood':'duBad',good?t('Acertou!','Correct!','正确！'):t('Resposta correta','Correct answer','正确答案')+' · '+q.answers[i]));
    if(!q.context)feedback.append(hint(detail(q)));
+   if(final&&config.first&&alias)feedback.append(consent());
    leave.replaceWith(next);next.focus({preventScroll:true});reveal(next);
   }
   choices.forEach((choice,j)=>{

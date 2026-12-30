@@ -1,0 +1,41 @@
+#account{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;min-width:0;border-radius:13px;background:var(--tint);padding:6px 11px;font-weight:650}
+#account:hover{background:var(--warm);color:var(--accent)}
+.pfAccountName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfFace{display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);border-radius:50%;width:32px;height:32px;object-fit:cover;font:600 1.1rem var(--jp);color:var(--primary);flex-shrink:0}
+.pfFace svg{width:18px}
+.pfForm,.pfLabel,.pfPhoto{display:grid;gap:14px;min-width:0}
+.pfForm{margin-top:18px}
+#body .pfNote,#body .pfError{font-size:.91rem;line-height:1.48;margin:0;color:var(--muted)}
+#body .pfError{color:var(--accent);font-weight:600}
+.pfError:empty{display:none}
+.pfTabs,.pfPair,.pfActions{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.pfTabs{border-radius:12px;background:var(--tint);padding:5px;gap:3px;grid-template-columns:1fr 1.32fr 1fr}
+.pfTab{font-size:.93rem;border-radius:9px;min-height:40px;color:var(--muted)}
+.pfTab[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #102b4817;color:var(--ink);font-weight:700}
+.pfHero{background:var(--hero) url('fuji.webp') right center/cover;border-radius:15px;display:flex;gap:18px;padding:19px;align-items:center;position:relative;isolation:isolate}
+.pfHero:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,var(--hero) 0%,var(--hero) 35%,transparent 85%);z-index:-1}
+.pfPreview .pfFace{width:78px;height:78px;font-size:2.25rem;border:3px solid var(--paper);box-shadow:0 2px 12px #18374a24}
+.pfPhoto{gap:4px;justify-items:start}
+.pfUpload{position:relative;overflow:hidden;border-radius:10px;border:1px solid var(--line);padding:8px 14px;font-size:.93rem;font-weight:650;background:var(--paper)}
+.pfUpload:focus-within{outline:2px solid var(--accent)}
+.pfFile{max-width:100%;font-size:1rem}
+.pfUpload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pfRemove,.pfSignout.btn{color:var(--accent)}
+.pfLabel{font-size:.93rem;gap:6px;font-weight:600}
+.pfField{box-sizing:border-box;border:1px solid var(--line);border-radius:10px;width:100%;min-width:0;padding:10px 13px;min-height:46px;font-size:1rem;font-weight:400;background:var(--paper);color:var(--ink)}
+.pfField:focus{outline:2px solid var(--primary);outline-offset:1px}
+.pfPair{grid-template-columns:minmax(0,1fr) minmax(115px,32%)}
+.pfCheck{display:flex;gap:9px;align-items:center;font-size:.96rem;cursor:pointer}
+.pfCheck input{accent-color:var(--primary);width:18px;height:18px;flex-shrink:0}
+.pfGuest,.pfId{color:var(--muted)}
+.pfForm .btn{min-height:46px}
+.duForm .pfCheck,.duCenter .pfCheck{margin-top:17px;justify-content:center;overflow-wrap:anywhere}
+.duPlayer{overflow-wrap:anywhere;min-width:0}
+@media(min-width:1101px){#account{margin:20px 2px 0}.bar .navLabel{margin-top:18px}.bar nav button{height:40px}}
+@media(max-width:1100px){#account{order:1;margin-left:6px;padding:2px;min-height:36px;border-radius:50%}#account .pfAccountName{display:none}.tools{margin-left:auto}.bar nav{order:3;flex-shrink:1}.bar .brand{flex-shrink:0}}
+@media(min-width:741px) and (max-width:1100px){.bar.wrap{flex-wrap:wrap;height:auto;padding-top:10px}.bar nav{width:100%;height:50px;justify-content:space-between}}
+@media(max-width:540px){.bar .brand{font-size:1.37rem}.bar .brand img{width:23px}.bar #language{max-width:109px}.pfHero{padding:14px;gap:11px}.pfForm .btn{font-size:.91rem;padding:7px}.pfTabs button{font-size:.87rem}.pfPreview .pfFace{width:64px;height:64px}.pfPair{grid-template-columns:1fr}.pfHero:before{background:linear-gradient(90deg,var(--hero) 43%,transparent 105%)}}
+@media(max-width:397px){.bar .brand img{display:none}.bar #language{padding-left:5px;max-width:87px}.bar .langPicker span:first-child{display:none}.bar .round,.bar #progress{width:32px}}
+.pfSecrets{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#body .pfForm label{margin:0}
+@media(max-width:470px){.pfSecrets{grid-template-columns:1fr}.pfForm{gap:11px}}
