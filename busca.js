@@ -32,7 +32,8 @@ function query(){
   }else{
    const idx=pt.indexOf(q);
    if(idx<0)continue;
-   if(pt===q)score=100;
+   // Uma tradução com sinônimos também pode corresponder ao termo inteiro.
+   if(pt===q||latest.suggest&&(pt.startsWith(q+' ou ')||pt.startsWith(q+' • ')||pt.startsWith(q+', ')))score=100;
    else if(idx===0)score=/[ ,•.]/.test(pt[q.length])?93:78;
    else if(pt.includes('• '+q)||pt.includes(', '+q))score=72;
    else if(idx>0)score=pt.includes(' '+q)?55:33;

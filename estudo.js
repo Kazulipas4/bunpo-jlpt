@@ -19,21 +19,22 @@ const pages={
  japao:['日本の歴史','Japão e Brasil','História e relações entre os dois países em japonês falado.',''],
  dictionary:['辞書','Dicionário','Japonês e português brasileiro · Busque também formas conjugadas.','Ex.: 食べました, ねこ ou amizade'],
  kanji:['書き方','Escrita de kanji','Observe o movimento e pratique no seu ritmo.','Digite um kanji ou uma palavra, como 日本語'],
- anki:['暗記','Cartões do Anki','Monte um cartão, confira os campos e envie ao Anki no computador.','']
+ anki:['暗記','Cartões do Anki','Busque em japonês ou português e escolha uma sugestão para preencher o cartão.','']
 };
-const routeHashes=['#japao','#japao-brasil','#escrita','#kana','#katakana'];
+const routeHashes=['#japao','#japao-brasil','#escrita','#kana','#katakana','#anki'];
 function fragment(hash){
  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function setPage(name,q=''){
- if(name==='kanji')fragment('#escrita');
+ if(name==='anki')fragment('#anki');
+ else if(name==='kanji')fragment('#escrita');
  else if(name!=='japao'&&name!=='kana'&&routeHashes.includes(location.hash))fragment('');
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
- page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');hero.classList.toggle('kanaHero',name==='kana');const tool=pages[name];
+ page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');hero.classList.toggle('kanaHero',name==='kana');hero.classList.toggle('ankiHero',name==='anki');const tool=pages[name];
  studio.hidden=!tool;$('biblioteca').hidden=!!tool;hero.classList.toggle('compact',!!tool);
  for(const b of nav.children)b.removeAttribute('aria-current');
- $(name==='kana'?'kanaTab':name).setAttribute('aria-current','page');
+ $(name==='kana'||name==='anki'?name+'Tab':name).setAttribute('aria-current','page');
  document.querySelector('.search').hidden=name==='anki'||name==='japao'||name==='kana';
  document.querySelector('.skip').href=tool?'#studio':'#biblioteca';
  document.querySelector('.kicker').textContent=tool?tool[0]:'日本語文法';
@@ -54,7 +55,7 @@ for(const name of ['library','saved'])$(name).onclick=()=>setPage(name);
 $('dictionary').onclick=()=>lookup('');
 let lastCharacter='水',writingLine=null;
 $('kanji').onclick=()=>write(lastCharacter);
-$('anki').onclick=()=>card([]);
+$('ankiTab').onclick=()=>{if(page!=='anki')card([]);else studio.querySelector('.wordEntry')?.focus()};
 $('japao').onclick=()=>readJapan();
 let period=0,byLine=false,kana=false,portuguese=false,returnLine;
 function readJapan(){
@@ -166,22 +167,27 @@ function search(){
  }
  $('lexstate').textContent='Consultando o dicionário…';
  $('hits').replaceChildren();
- if(!worker){
-  worker=new Worker('busca.js');
-  worker.onmessage=({data})=>{
-   if(data.error){failure();return}
-   if(data.id!==serial||page!=='dictionary')return;
-   const {count,rows,loaded,total}=data;
-   $('lexstate').textContent=number(count)+(count===1?' resultado':' resultados')+(loaded<total?' · Carregando índice '+loaded+'/'+total:' · Japonês ↔ português');
-   showRows(rows,count,loaded<total);
-  };
-  worker.onerror=failure;
- }
- worker.postMessage({id:++serial,text,limit:showCount,phrase:!!context});
+ queryLexicon(text,showCount,!!context,({count,rows,loaded,total})=>{
+  $('lexstate').textContent=number(count)+(count===1?' resultado':' resultados')+(loaded<total?' · Carregando índice '+loaded+'/'+total:' · Japonês ↔ português');
+  showRows(rows,count,loaded<total);
+ },()=>$('lexstate').replaceChildren('A consulta não foi concluída. Verifique a conexão ou use um navegador atualizado. ',btn('Tentar novamente',search)));
+}
+// A consulta mais recente substitui a anterior nas duas abas.
+function queryLexicon(text,limit,phrase,result,fail){
+ const id=++serial;
  function failure(){
   worker?.terminate();worker=null;
-  if(page==='dictionary')$('lexstate').replaceChildren('A consulta não foi concluída. Verifique a conexão ou use um navegador atualizado. ',btn('Tentar novamente',search));
+  if(id===serial)fail();
  }
+ try{
+  worker??=new Worker('busca.js?v=8');
+  worker.onmessage=({data})=>{
+   if(data.error)return failure();
+   if(id===serial&&data.id===id)result(data);
+  };
+  worker.onerror=failure;
+  worker.postMessage({id,text,limit,phrase,suggest:page==='anki'});
+ }catch{failure()}
 }
 const posLabel=pos=>pos.split(' ').map(k=>({n:'Substantivo',vs:'Verbo com する',v1:'Verbo ichidan',vt:'Transitivo',vi:'Intransitivo',exp:'Expressão',adv:'Advérbio','adj-i':'Adjetivo い','adj-na':'Adjetivo な',pn:'Pronome',int:'Interjeição',vk:'Verbo irregular','vs-i':'Verbo irregular'}[k]||(k.startsWith('v5')?'Verbo godan':''))).filter(Boolean).slice(0,2).join(' · ')||'Vocabulário';
 function showRows(rows,count,loading=false){
@@ -190,13 +196,13 @@ function showRows(rows,count,loading=false){
   box.append(div('empty',title('Nenhum resultado'),muted('Tente uma palavra mais curta ou consulte o trecho nas aulas.'),btn('Buscar na gramática',()=>{const q=input.value;setPage('library');input.value=q;originalInput()})));return
  }
  for(const [w,k,pos,,gloss,form] of rows){
-  const pt=gloss.split(' • '),reading=k||w,kind=posLabel(pos);
+  const pt=gloss.split(' • '),kind=posLabel(pos);
   const entry=el('article','panel lex');
   const chars=[...new Set(w.match(/\p{Script=Han}/gu)||[])];
   const headline=div('lexhead',jp('h3','jp',w),jp('span','muted',k));
-  const ex=context||examples.find(e=>e[0].includes(w)&&w.length>1)||examples.find(e=>e[3].some(([piece])=>piece===w||piece===w+'が'||piece===w+'を'||piece===w+'は'));
+  const values=wordCard([w,k,pos,0,gloss],context),ex=values[3]&&[values[3],values[6],values[4]];
   const desc=el('p','translation',pt.slice(0,3).join(' · '));
-  const edit=()=>card([w,reading,gloss,ex?.[0]||'',ex?.[2]||'',kind,ex?.[1]||'']);
+  const edit=()=>card(values);
   entry.append(el('span','kind',kind),headline);
   if(form)entry.append(el('div','formnote',input.value+' · '+form));
   entry.append(desc);
@@ -212,6 +218,10 @@ function showRows(rows,count,loading=false){
  }
  if(count>rows.length)box.append(btn('Mostrar mais',()=>{showCount+=24;search()},'more'));
 }
+function wordCard([w,k,pos,,gloss],source){
+ const ex=source||examples.find(e=>w.length>1&&e[0].includes(w))||examples.find(e=>e[3].some(([piece])=>piece===w||piece===w+'が'||piece===w+'を'||piece===w+'は'));
+ return [w,k||w,gloss,ex?.[0]||'',ex?.[2]||'',posLabel(pos),ex?.[1]||''];
+}
 window.bunpo.lookup=lookup;
 const fields=['Palavra','Leitura','Significado','Frase em japonês','Tradução da frase','Classe ou observação','Leitura da frase'];
 const prefsKey='bunpo.anki.v2';
@@ -223,7 +233,10 @@ async function callAnki(action,params={},key=''){
  let response;
  try{
   response=await fetch('http://127.0.0.1:8765/',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(action==='requestPermission'?60000:12000)});
- }catch{throw Error('Não foi possível confirmar a resposta. Confira o Anki no mesmo computador, o AnkiConnect e as permissões de rede local do navegador. Antes de tentar de novo, confira se a nota já apareceu.')}
+ }catch{
+  if(action==='addNote')throw Error('Envio sem confirmação. Confira se a nota apareceu no Anki antes de tentar de novo.');
+  throw Error('Abra o Anki neste computador e confira o AnkiConnect e a permissão de rede local. Veja “Como conectar”.');
+ }
  if(!response.ok)throw Error('O AnkiConnect não respondeu corretamente.');
  const data=await response.json();
  if(data.error)throw Error(/duplicate/i.test(data.error)?'Esta nota já existe no Anki.':String(data.error).slice(0,260));
@@ -235,35 +248,132 @@ function select(values,current,action){
  if(values.includes(current))s.value=current;s.onchange=action;return s;
 }
 const escapeHTML=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('[sound:','&#91;sound:').replace(/\r?\n/g,'<br>');
+let tagPreset='bunpo japones',added=0;
 function card(values){
  const origin=page,prior=input.value,previousContext=context;
- setPage('anki');const form=div('panel editor',title('Conteúdo do cartão')),controls=div('panel settings',title('Destino no Anki'));
+ setPage('anki');
+ let active=true,busy=false,connecting=false,seq=0,deck,model,names=[],mapping=[],backup;
+ const choices=['Ignorar',...fields,'Verso completo','Palavra e leitura'];
+ const fold=(text,...children)=>append(el('details','akFold'),el('summary','',text),...children);
  const edit=fields.map((name,i)=>{
-  const x=el(i===2||i===3||i===4?'textarea':'input');x.value=values[i]||'';x.autocomplete='off';
-  x.placeholder=['食べる','たべる','Comer','朝ご飯を食べる。','Tomo café da manhã.','Verbo ichidan','あさごはんをたべる。'][i];
-  if([0,1,3,6].includes(i))x.lang='ja';x.oninput=update;return x
+  const x=el([2,3,4].includes(i)?'textarea':'input');
+  x.autocomplete='off';x.value=values[i]||'';
+  x.placeholder=['猫, ねこ ou gato','ねこ','Gato','猫が好きです。','Gosto de gatos.','Substantivo','ねこがすきです。'][i];
+  if([0,1,3,6].includes(i))x.lang='ja';
+  x.oninput=()=>{message();update()};return x;
  });
- const tags=el('input');tags.value='bunpo japones';
- form.append(div('pair',label(fields[0],edit[0]),label(fields[1],edit[1])));
- for(let i=2;i<edit.length;i++)form.append(label(fields[i],edit[i]));
- form.append(label('Tags separadas por espaços',tags));
+ const tags=el('input');tags.value=tagPreset;tags.oninput=()=>{tagPreset=tags.value};
+ const status=el('p','akStatus');status.setAttribute('role','status');
+ function message(text='',tone=''){status.textContent=text;status.dataset.tone=tone}
+ const searchBox=edit[0],results=div('akResults'),hint=el('p','akHint');
+ searchBox.className='wordEntry';searchBox.maxLength=500;
+ results.hidden=true;results.id='akResults';results.setAttribute('role','listbox');results.setAttribute('aria-label','Sugestões do dicionário');
+ searchBox.setAttribute('role','combobox');searchBox.setAttribute('aria-controls',results.id);
+ searchBox.setAttribute('aria-expanded','false');searchBox.setAttribute('aria-autocomplete','list');
+ const finder=div('akFinder',label('Palavra ou frase',searchBox),icon('search'),results);
+ let selected=-1,rows=[],filled=null;
+ function closeList(){
+  clearTimeout(delay);serial++;selected=-1;rows=[];results.hidden=true;
+  searchBox.setAttribute('aria-expanded','false');searchBox.removeAttribute('aria-activedescendant');
+ }
+ function populate(data){
+  closeList();filled=null;
+  edit.forEach((x,i)=>x.value=data[i]||'');
+  undo.hidden=!backup;message();hint.textContent='';update();
+ }
+ function choose(row){
+  if(busy)return;
+  backup=edit.map(x=>x.value);populate(wordCard(row));filled=edit.map(x=>x.value);
+  hint.textContent='Confira o significado e ajuste o cartão se precisar.';
+  edit[2].focus({preventScroll:true});
+ }
+ function highlight(i){
+  selected=i;
+  [...results.children].forEach((node,n)=>node.setAttribute('aria-selected',n===i));
+  searchBox.setAttribute('aria-activedescendant',results.children[i].id);
+  results.children[i].scrollIntoView({block:'nearest'});
+ }
+ function suggest(){
+  closeList();message();hint.textContent='';
+  const q=searchBox.value.trim();
+  if(filled&&q!==filled[0]){
+   // Limpa somente os dados automáticos da palavra anterior.
+   backup=edit.map(x=>x.value);backup[0]=filled[0];undo.hidden=false;
+   edit.forEach((x,i)=>{if(i&&x.value===filled[i])x.value=''});
+   filled=null;
+  }
+  update();
+  if(!q||q.length>100)return;
+  delay=setTimeout(()=>{
+   hint.textContent='Buscando no dicionário…';
+   queryLexicon(q,5,false,({rows:matches,loaded,total})=>{
+    if(!matches.length){
+     hint.textContent=loaded<total?'Buscando no dicionário…':'Sem sugestões. Você pode preencher os campos à mão.';
+     return;
+    }
+    if(selected>=0||results.contains(document.activeElement))return;
+    rows=matches;
+    results.replaceChildren(...rows.map((row,i)=>{
+     const [w,k,,,pt]=row;
+     const b=btn('',()=>choose(row),'akMatch');b.tabIndex=-1;
+     b.id='akMatch'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');
+     b.append(jp('b','',w),jp('span','',k),el('span','',pt.split(' • ').slice(0,2).join(' · ')));
+     b.onmousedown=e=>e.preventDefault();return b;
+    }));
+    hint.textContent='';results.hidden=false;searchBox.setAttribute('aria-expanded','true');
+   },()=>hint.textContent='Dicionário indisponível. Você pode preencher à mão.');
+  },160);
+ }
+ searchBox.oninput=e=>{if(e.isComposing){closeList();update()}else suggest()};
+ searchBox.oncompositionend=suggest;
+ searchBox.onkeydown=e=>{
+  if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||!rows.length)return;
+  if(e.key==='Escape'){e.preventDefault();closeList()}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();highlight(e.key==='ArrowDown'?(selected+1)%rows.length:selected<=0?rows.length-1:selected-1);
+  }
+  if(e.key==='Enter'){e.preventDefault();choose(rows[Math.max(selected,0)])}
+ };
+ finder.onfocusout=e=>{if(!finder.contains(e.relatedTarget))closeList()};
+ const undo=btn('Desfazer',()=>{const before=backup;backup=null;populate(before);searchBox.focus()},'akLink');
+ undo.hidden=true;
+ const clear=btn('Limpar',()=>{
+  backup=edit.map(x=>x.value);populate([]);searchBox.focus();
+ },'akLink','close');
+ const extra=fold('Frase, tradução e observações',...[3,6,4,5].map(i=>label(fields[i],edit[i])));
+ const heading=div('akHead',title('Novo cartão'),div('akTools',undo,clear));
+ const tagsFold=fold('Tags',label('Separe as tags por espaços',tags));
+ const form=div('panel akForm',heading,div('akPair',finder,label('Leitura',edit[1])),hint,label('Significado',edit[2]),extra,tagsFold);
  const setup=el('details','setup'),link=el('a','','AnkiConnect · 2055492159');
  link.href='https://ankiweb.net/shared/info/2055492159';link.target='_blank';link.rel='noopener noreferrer';
  setup.append(el('summary','','Como conectar'),el('p','','No Anki Desktop, abra Ferramentas → Extensões → Obter extensões. Instale o complemento abaixo e reinicie o Anki.'),link,el('p','','Mantenha o Anki aberto. Autorize apenas a origem deste site quando solicitado e permita o acesso à rede local no navegador. O acesso vale para toda a origem, inclusive outros projetos no mesmo domínio. Não use curingas nem exponha a porta à internet.'),el('p','','Se o navegador bloquear o envio ou se estiver no celular, baixe o TSV e importe no Anki Desktop, com uma coluna para cada campo.'));
  const api=el('input');api.type='password';api.autocomplete='off';api.placeholder='Se configurada no AnkiConnect';
  const keyDetails=el('details','setup');keyDetails.append(el('summary','','Chave de API opcional'),label('Somente nesta sessão',api));
- const stage=div('stage'),notice=muted('Conecte-se para escolher o baralho e o tipo de nota.');notice.setAttribute('role','status');
+
+ const stage=div('akStage'),state=el('strong','akState'),notice=el('p','akNotice');
+ notice.setAttribute('role','status');
  const connect=primary('Conectar ao Anki',connectNow);
- const preview=div('preview'),download=btn('Baixar TSV',exportTSV),send=primary('Enviar ao Anki',sendNote,'anki');
- let deck,model,names=[],mapping=[],seq=0,sent=false,busy=false;
- const choices=['Ignorar',...fields,'Verso completo','Palavra e leitura'];
- controls.append(muted('Conexão local via AnkiConnect no computador.'),setup,keyDetails,act(connect),stage,el('h3','','Prévia dos campos'),preview,notice,act(send,download));
+ const disconnect=btn('Desconectar',()=>{resetSession();notice.textContent='Sessão encerrada.'},'akLink');
+ const connection=div('panel akConnect',div('akRow',state,stage,div('akTools',disconnect,connect)),notice,div('akSupport',setup,keyDetails));
+ const preview=div('akPreview'),mappingBox=div('akMap');
+ const mappingFold=fold('Campos do Anki',mappingBox);
+ const tally=el('span','akCount');
+ const front=jp('strong',''),reading=jp('span',''),back=el('p',''),sample=jp('p',''),translation=el('p','');
+ const flash=div('akFlash',div('akFront',front,reading),div('akBack',back,sample,translation));
+ const side=div('panel akSide',div('akHead',title('Prévia'),tally),flash,fold('Conferir campos',preview),mappingFold);
+ const download=btn('Baixar TSV',exportTSV,'btn');
+ const send=primary('Adicionar ao Anki',sendNote,'anki');
+ const shortcut=el('span','akShortcut',/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ + Enter':'Ctrl + Enter');
+ send.append(shortcut);
+ const actions=div('akActions',send,download),footer=div('akFooter',status,actions);
+ form.append(footer);
  if(origin==='japao')studio.append(btn('Voltar à leitura',()=>{
   readJapan();const line=studio.querySelectorAll('.storyCard')[returnLine];
   line?.focus({preventScroll:true});line?.closest('.historyLine').scrollIntoView({block:'center'});
  },'btn back'));
  if(origin==='dictionary')studio.append(btn('Voltar à consulta',()=>lookup(prior,previousContext),'btn back'));
- studio.append(div('columns',form,controls));
+
+ studio.append(connection,div('columns akColumns',form,side));
  function content(name){
   const get=i=>edit[i].value.trim();
   if(name==='Verso completo')return [1,2,3,6,4,5].map(get).filter(Boolean).join('\n');
@@ -273,15 +383,32 @@ function card(values){
  function mapped(){
   return names.length?names.map((name,i)=>[name,content(mapping[i].value)]):fields.map((name,i)=>[name,edit[i].value.trim()]);
  }
+
  function update(){
-  sent=false;
-  const entries=mapped();preview.replaceChildren();
+  const entries=mapped(),word=edit[0].value.trim(),gloss=edit[2].value.trim();
+  const ready=!!names.length&&!!entries[0][1]&&entries.slice(1).some(([,v])=>v);
+  preview.replaceChildren();
   for(const [k,v] of entries)if(v)preview.append(div('mapped',el('small','',k),el('span','',v)));
-  if(!preview.children.length)preview.append(muted('Preencha os campos do cartão para conferir a nota.'));
-  send.disabled=busy||!names.length||!entries[0][1]||!entries.slice(1).some(([,v])=>v);
-  download.disabled=!entries[0][1];
+  if(!preview.children.length)preview.append(muted('Preencha o cartão para conferir os campos.'));
+  front.classList.toggle('long',word.length>8);front.textContent=word||'言葉';reading.textContent=edit[1].value.trim()||(!word?'ことば':'');
+  back.textContent=gloss||(!word?'Palavra':'');sample.textContent=edit[3].value.trim();translation.textContent=edit[4].value.trim();
+  flash.classList.toggle('akEmpty',!word&&!gloss);
+  tally.textContent=added?added+' nesta sessão':(!word&&!gloss?'Exemplo':'');
+  extra.querySelector('summary').textContent=edit[3].value.trim()?'Frase e detalhes do exemplo':'Frase, tradução e observações';
+  mappingFold.hidden=!names.length;
+  clear.disabled=busy||!edit.some(x=>x.value);
+  undo.disabled=connect.disabled=disconnect.disabled=busy||connecting;
+  for(const x of [...edit,tags,...mapping,deck,model])if(x)x.disabled=busy;
+  api.disabled=connecting||busy;
+  send.disabled=busy||!ready;
+  download.disabled=busy||!entries[0][1];
+  if(!status.textContent||status.dataset.tone==='hint'){
+   const note=!session?'Conecte o Anki no computador ou exporte em TSV.':!names.length?'Confira a conexão e o tipo de nota.':!word?'Digite uma palavra para começar.':!ready?'Preencha a frente e o verso ou ajuste os campos.':'';
+   message(note,'hint');
+  }
  }
  function save(){
+  if(!names.length)return;
   prefs={deck:deck.value,model:model.value,names,values:mapping.map(m=>m.value)};
   try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}
  }
@@ -299,58 +426,85 @@ function card(values){
   if(!i||/word|expres|palavra|termo|frente/.test(n))return fields[0];
   return 'Ignorar';
  }
+
+ function resetSession(){
+  seq++;session=null;names=[];mapping=[];deck=model=null;stage.replaceChildren();
+  disconnect.hidden=true;connect.textContent='Conectar ao Anki';state.textContent='Anki desconectado';
+  connection.classList.remove('online');message();update();
+ }
  async function modelFields(){
-  const n=++seq;names=[];mapping=[];stage.replaceChildren(div('pair',label('Baralho',deck),label('Tipo de nota',model)));update();
+  const n=++seq;names=[];mapping=[];mappingBox.replaceChildren();message();update();
   notice.textContent='Consultando os campos…';
   try{
    const list=await callAnki('modelFieldNames',{modelName:model.value},session.key);
-   if(n!==seq)return;
+   if(!active||n!==seq)return;
    if(!Array.isArray(list)||list.length<2)throw Error('Escolha um tipo de nota com pelo menos dois campos.');
-   names=list;stage.append(el('h3','','Mapeamento'));
+   names=list;
    mapping=names.map((field,i)=>{
-    const s=select(choices,auto(field,i),()=>{save();update()});
-    stage.append(label(field,s));return s
+    const s=select(choices,auto(field,i),()=>{save();message();update()});
+    mappingBox.append(label(field,s));return s;
    });
-   notice.textContent='Conectado. Confira os campos antes de enviar.';save();update();
-  }catch(err){notice.textContent=err.message}
+   notice.textContent='';save();update();
+  }catch(err){if(active&&n===seq)notice.textContent=err.message}
  }
  async function connectNow(){
-  const key=api.value;api.value='';connect.disabled=true;notice.textContent='Confirme a permissão no Anki…';session=null;seq++;stage.replaceChildren();names=[];update();
+  if(busy||connecting)return;
+  const key=api.value||session?.key||'';api.value='';connecting=true;resetSession();
+  notice.textContent='Confirme a permissão no Anki…';
   try{
    const auth=await callAnki('requestPermission');
+   if(!active)return;
    if(auth?.permission!=='granted')throw Error('O Anki não autorizou a conexão a partir deste site.');
-   if(auth.requireApiKey&&!key)throw Error('Insira a chave configurada em “Chave de API opcional”.');
+   if(auth.requireApiKey&&!key){keyDetails.open=true;throw Error('Insira a chave configurada em “Chave de API opcional”.')}
    const [decks,models]=await Promise.all(['deckNames','modelNames'].map(x=>callAnki(x,{},key)));
+   if(!active)return;
    if(!decks?.length||!models?.length)throw Error('Crie um baralho e um tipo de nota no Anki.');
-   session={decks,models,key};await connected();
-  }catch(err){notice.textContent=err.message}
-  finally{connect.disabled=false}
+   session={decks,models,key};setup.open=keyDetails.open=false;
+   await connected();
+  }catch(err){if(active)notice.textContent=err.message}
+  finally{connecting=false;if(active)update()}
  }
- async function connected(){
-  deck=select(session.decks,prefs.deck,()=>{save();update()});
+ function connected(){
+  deck=select(session.decks,prefs.deck,()=>{save();message();update()});
   model=select(session.models,prefs.model||session.models.find(v=>/^(básico|basic)$/i.test(v)),modelFields);
-  connect.textContent='Reconectar';
-  const disconnect=btn('Desconectar',()=>{session=null;seq++;stage.replaceChildren();names=[];disconnect.remove();connect.textContent='Conectar ao Anki';notice.textContent='Sessão encerrada neste site.';update()});
-  connect.parentNode.querySelector('.disconnect')?.remove();disconnect.classList.add('disconnect');connect.after(disconnect);
-  await modelFields();
+  stage.replaceChildren(label('Baralho',deck),label('Tipo de nota',model));
+  connect.textContent='Reconectar';disconnect.hidden=false;state.textContent='Anki conectado';
+  connection.classList.add('online');return modelFields();
  }
  async function sendNote(){
-  if(sent||busy||!session||send.disabled)return;
+  if(!active||busy||!session||send.disabled||dialog.open)return;
+  closeList();
   const note={deckName:deck.value,modelName:model.value,fields:Object.fromEntries(mapped().map(([k,v])=>[k,escapeHTML(v)])),tags:tags.value.trim().split(/\s+/).filter(Boolean),options:{allowDuplicate:false}};
-  busy=true;send.disabled=true;notice.textContent='Enviando…';
+  busy=true;message('Adicionando…');update();
   try{
    const id=await callAnki('addNote',{note},session.key);
    if(!Number.isSafeInteger(id))throw Error('Envio sem confirmação. Confira a coleção antes de repetir.');
-   sent=true;notice.textContent='Nota adicionada a '+note.deckName+'.';
-  }catch(err){notice.textContent=err.message}
-  finally{busy=false;send.disabled=sent}
+   added++;
+   if(!active){toast('Nota adicionada a '+note.deckName+'.');return}
+   const word=edit[0].value.trim();backup=null;populate([]);
+   message('✓ Cartão de '+word+' salvo em '+note.deckName+'.','ok');
+   extra.open=tagsFold.open=false;
+  }catch(err){if(active)message(err.message,'error');else toast(err.message)}
+  finally{
+   busy=false;
+   if(active){update();if(status.dataset.tone==='ok')searchBox.focus()}
+  }
  }
+ function shortcutSend(e){
+  if(form.contains(e.target)&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing&&!e.repeat&&!dialog.open){
+   e.preventDefault();sendNote();
+  }
+ }
+ studio.addEventListener('keydown',shortcutSend);
+ cleanup=()=>{active=false;seq++;closeList();studio.removeEventListener('keydown',shortcutSend)};
  function exportTSV(){
   const line=mapped().map(([,v])=>escapeHTML(v).replace(/\t/g,' ')).concat(tags.value.replace(/[\r\n\t]+/g,' '));
   const content='#separator:tab\n#html:true\n#tags column:'+line.length+'\n'+line.map(s=>'"'+s.replaceAll('"','""')+'"').join('\t')+'\n';
   const a=el('a');a.download='bunpo-anki.tsv';a.href=URL.createObjectURL(new Blob([content],{type:'text/tab-separated-values;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
- update();if(session)connected();
+
+ if(session)connected();else resetSession();
+ if(!values.length&&matchMedia('(pointer:fine)').matches)searchBox.focus({preventScroll:true});
 }
 window.bunpo.card=card;
 let localPaths;
@@ -401,7 +555,8 @@ function kanaPage(script){
 $('kanaTab').onclick=()=>kanaPage(lastScript);
 function handleRoute(){
  const target=routeHashes.indexOf(location.hash);
- if(target>=3)kanaPage(target-3);
+ if(target===5)card([]);
+ else if(target>=3)kanaPage(target-3);
  else if(target===2)write(lastCharacter);
  else if(target>=0){period=target*7;readJapan()}
 }
