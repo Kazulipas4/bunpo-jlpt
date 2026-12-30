@@ -244,6 +244,7 @@ const prefsKey='bunpo.anki.v2';
 let prefs={};
 try{prefs=JSON.parse(profiles.getItem(prefsKey))||{}}catch{}
 let session=null;
+window.addEventListener('storage',e=>{if(e.key===ankiVault.marker&&e.newValue===null)session=null});
 async function callAnki(action,params={},key=''){
  const payload={action,version:6,params};if(key)payload.key=key;
  let response;
@@ -364,13 +365,15 @@ function card(values){
  const setup=el('details','setup'),link=el('a','','AnkiConnect · 2055492159');
  link.href='https://ankiweb.net/shared/info/2055492159';link.target='_blank';link.rel='noopener noreferrer';
  setup.append(el('summary','',L10n('Como conectar')),el('p','',L10n('No Anki Desktop, abra Ferramentas → Extensões → Obter extensões. Instale o complemento abaixo e reinicie o Anki.')),link,el('p','',L10n('Mantenha o Anki aberto. Autorize apenas a origem deste site quando solicitado e permita o acesso à rede local no navegador. O acesso vale para toda a origem, inclusive outros projetos no mesmo domínio. Não use curingas nem exponha a porta à internet.')),el('p','',L10n('Se o navegador bloquear o envio ou se estiver no celular, baixe o TSV e importe no Anki Desktop, com uma coluna para cada campo.')));
- const api=el('input');api.type='password';api.autocomplete='off';api.placeholder=L10n('Se configurada no AnkiConnect');
- const keyDetails=el('details','setup');keyDetails.append(el('summary','',L10n('Chave de API opcional')),label(L10n('Somente nesta sessão'),api));
+ const api=el('input');api.type='password';api.autocomplete='off';api.placeholder=L10n('Se configurada no AnkiConnect');api.maxLength=256;
+ const keyDetails=el('details','setup');keyDetails.append(el('summary','',L10n('Chave de API opcional')),label(tr('Chave opcional · lembrada neste navegador ao conectar','Optional key · remembered in this browser when connecting','可选密钥 · 连接后保存在此浏览器'),api));
 
  const stage=div('akStage'),state=el('strong','akState'),notice=el('p','akNotice');
  notice.setAttribute('role','status');
- const connect=primary(L10n('Conectar ao Anki'),connectNow);
- const disconnect=btn(L10n('Desconectar'),()=>{resetSession();notice.textContent=L10n('Sessão encerrada.')},'akLink');
+ const connect=primary(L10n('Conectar ao Anki'),()=>connectNow());
+ const disconnect=btn(L10n('Desconectar'),()=>{
+  resetSession();ankiVault.clear();notice.textContent=L10n('Sessão encerrada.');
+ },'akLink');
  const connection=div('panel akConnect',div('akRow',state,stage,div('akTools',disconnect,connect)),notice,div('akSupport',setup,keyDetails));
  const preview=div('akPreview'),mappingBox=div('akMap');
  const mappingFold=fold(L10n('Campos do Anki'),mappingBox);
@@ -464,9 +467,9 @@ function card(values){
    notice.textContent='';save();update();
   }catch(err){if(active&&n===seq)notice.textContent=err.message}
  }
- async function connectNow(){
+ async function connectNow(automatic=false,rememberedKey=''){
   if(busy||connecting)return;
-  const key=api.value||session?.key||'';api.value='';connecting=true;resetSession();
+  const key=automatic?rememberedKey:(api.value||session?.key||'');api.value='';connecting=true;resetSession();
   notice.textContent=L10n('Confirme a permissão no Anki…');
   try{
    const auth=await callAnki('requestPermission');
@@ -476,7 +479,13 @@ function card(values){
    const [decks,models]=await Promise.all(['deckNames','modelNames'].map(x=>callAnki(x,{},key)));
    if(!active)return;
    if(!decks?.length||!models?.length)throw Error(L10n('Crie um baralho e um tipo de nota no Anki.'));
+   if(automatic&&!ankiVault.enabled())return;
    session={decks,models,key};setup.open=keyDetails.open=false;
+   if(!automatic){
+    try{await ankiVault.save(key)}
+    catch{window.bunpo?.toast(tr('Não foi possível lembrar a conexão neste navegador.','Could not remember the connection in this browser.','无法在此浏览器中保存连接。'))}
+   }
+   if(!active)return;
    await connected();
   }catch(err){if(active)notice.textContent=err.message}
   finally{connecting=false;if(active)update()}
@@ -513,14 +522,24 @@ function card(values){
   }
  }
  studio.addEventListener('keydown',shortcutSend);
- cleanup=()=>{active=false;seq++;closeList();studio.removeEventListener('keydown',shortcutSend)};
+ cleanup=()=>{active=false;seq++;closeList();studio.removeEventListener('keydown',shortcutSend);window.removeEventListener('storage',onVaultChange)};
  function exportTSV(){
   const line=mapped().map(([,v])=>escapeHTML(v).replace(/\t/g,' ')).concat(tags.value.replace(/[\r\n\t]+/g,' '));
   const content='#separator:tab\n#html:true\n#tags column:'+line.length+'\n'+line.map(s=>'"'+s.replaceAll('"','""')+'"').join('\t')+'\n';
   const a=el('a');a.download='bunpo-anki.tsv';a.href=URL.createObjectURL(new Blob([content],{type:'text/tab-separated-values;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
 
- if(session)connected();else resetSession();
+ async function restoreConnection(){
+  const saved=await ankiVault.load();
+  if(active&&!session&&!connecting&&saved)await connectNow(true,saved.apiKey);
+ }
+ function onVaultChange(e){
+  if(e.key===ankiVault.marker&&e.newValue===null&&active){
+   resetSession();notice.textContent=L10n('Sessão encerrada.');
+  }
+ }
+ window.addEventListener('storage',onVaultChange);
+ if(session)connected();else{resetSession();restoreConnection()}
  if(!values.length&&matchMedia('(pointer:fine)').matches)searchBox.focus({preventScroll:true});
 }
 window.bunpo.card=card;
