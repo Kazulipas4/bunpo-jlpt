@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '24'
       - run: node scripts/integridade.cjs --check
+      - run: node foto-duelo.test.cjs
       - run: node pitch.test.cjs
       - run: node mobile.test.cjs
       - run: node sessao.test.cjs

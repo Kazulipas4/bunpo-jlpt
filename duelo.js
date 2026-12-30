@@ -104,6 +104,7 @@ function mountDuel({studio,hash,open}){
   }};
  }
  const hostName=nameField();
+ const hostPhoto=photoChoice();
  function store(key,value){try{profiles.setItem(key,value)}catch{}}
  function read(key){try{return profiles.getItem(key)||''}catch{return ''}}
  function display(...content){
@@ -113,9 +114,40 @@ function mountDuel({studio,hash,open}){
   if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
  }
  function reveal(node){node.scrollIntoView({block:'nearest'})}
- function scorePanel(a='?',b='?',caption='',names=liveNames||[sun,moon]){
+ function avatar(name,photo,side){
+  const mark=row('duMedal duAvatar',icon(side===0?'sun':'moon'));
+  mark.dataset.duAvatar=String(side);
+  if(photo){
+   const img=el('img','duPhoto');img.alt='';img.src=photo;
+   img.onerror=()=>mark.replaceChildren(icon(side===0?'sun':'moon'));
+   mark.replaceChildren(img);
+  }
+  return mark;
+ }
+ function photoChoice(){
+  const photo=profiles.current?.photo||'';
+  const check=el('input');check.type='checkbox';check.checked=true;
+  const label=row('duPhotoChoice',check,el('span','',t('Mostrar minha foto nesta sala','Show my photo in this room','在此房间展示我的照片')));
+  const note=hint(t('A foto será enviada de forma criptografada ao outro jogador desta sala.','Your photo will be shared with the other player in this room using encryption.','照片将加密发送给此房间的另一位玩家。'));
+  const box=row('duPhotoOptions',label,note);box.hidden=!photo;
+  async function read(){
+   if(!photo||!check.checked)return '';
+   try{
+    const img=new Image();img.src=photo;await img.decode();
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    for(const size of [40,32,24]){
+     canvas.width=canvas.height=size;ctx.drawImage(img,0,0,size,size);
+     const data=canvas.toDataURL('image/jpeg',.55);
+     if(data.length<=1400&&liveRoom.validPhoto(data))return data;
+    }
+   }catch{}
+   return '';
+  }
+  return {box,read};
+ }
+ function scorePanel(a='?',b='?',caption='',names=liveNames||[sun,moon],photos=[]){
   function side(name,symbol,score){
-   const mark=row('duMedal',icon(symbol));
+   const mark=avatar(name,photos[symbol==='sun'?0:1],symbol==='sun'?0:1);
    return row('duPlayer '+symbol,mark,el('b','',name),el('strong','',String(score)));
   }
   const panel=row('duBoard',row('duVersus',side(names[0],'sun',a),el('b','duVS','VS'),side(names[1],'moon',b)));
@@ -127,8 +159,8 @@ function mountDuel({studio,hash,open}){
   const seed=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
   open(encode({level:c.level,mode:c.mode,count:c.count,seed,host:hostName.read()||''}));
  }
- function live(link,host){
-  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName:host?hostName.read()||'':'',engine:duelEngine,studio,topics,questions,review,scorePanel,
+ function live(link,host,photo=''){
+  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName:host?hostName.read()||'':'',initialPhoto:photo,photoChoice,avatar,engine:duelEngine,studio,topics,questions,review,scorePanel,
    setRound:(items,names)=>{rounds=items;liveNames=names}});
  }
  function setup(){
@@ -168,15 +200,21 @@ function mountDuel({studio,hash,open}){
    t('Cada acerto vale um ponto. A resposta aparece quando os dois jogam ou o tempo acaba.','Each correct answer earns a point. Answers appear when both have played or time runs out.','每答对一题得一分，双方作答或时间结束后公布答案。')
   ])guide.append(el('li','',text));
   info.append(guide,steps,tip);
-  const launch=main(t('Criar sala ao vivo','Create live room','创建实时房间'),()=>{if(hostName.read()!==null)live(liveRoom.make(c),true)},'trophy');
+  const launch=main(t('Criar sala ao vivo','Create live room','创建实时房间'),async()=>{
+   if(hostName.read()===null||launch.disabled)return;
+   launch.disabled=true;
+   try{const photo=await hostPhoto.read();if(alive)live(liveRoom.make(c),true,photo)}
+   finally{launch.disabled=false}
+  },'trophy');
   const turn=main(t('Começar minha rodada','Start my round','开始我的回合'),()=>start(c));
   function refreshMode(){
    timer.hidden=timer.previousElementSibling.hidden=guide.hidden=launch.hidden=!c.live;
+   hostPhoto.box.hidden=!c.live||!profiles.current?.photo;
    steps.hidden=turn.hidden=c.live;
    preview.textContent=summary(c)+(c.live?' · '+c.seconds+' s':'');
    tip.textContent=c.live?t('Conexão experimental via EMQX. Deixe a aba aberta.','Experimental connection via EMQX. Keep your tab open.','通过 EMQX 实验性连接，请保持页面打开。'):t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。');
   }
-  form.append(hostName.label);
+  form.append(hostName.label,hostPhoto.box);
   form.append(launch,turn);refreshMode();
   const last=read(lastKey),lastGame=parse(last);
   if(lastGame)form.append(button(t('Retomar','Reopen','继续')+' · '+summary(lastGame),()=>open(last),'duResume'));
