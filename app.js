@@ -42,11 +42,11 @@ const dialog=$('dialog'), body=$('body'), input=$('query');
 function toast(msg){const t=document.querySelector('.toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2700)}
 function persist(){
  try{localStorage.setItem(key,JSON.stringify({saved:[...saved],done:[...done],dark,list}));storageOK=true}
- catch{storageOK=false;toast('Armazenamento indisponível. Alterações valem só nesta sessão.')}
+ catch{storageOK=false;toast(L10n('Armazenamento indisponível. Alterações valem só nesta sessão.'))}
 }
 function appearance(){
  document.documentElement.classList.toggle('dark',dark);
- $('mode').replaceChildren(icon(dark?'sun':'moon'));$('mode').setAttribute('aria-label',dark?'Tema claro':'Tema escuro');
+ $('mode').replaceChildren(icon(dark?'sun':'moon'));$('mode').setAttribute('aria-label',dark?L10n('Tema claro'):L10n('Tema escuro'));
  $('items').classList.toggle('list',list);pressed($('grid'),!list);pressed($('list'),list);
 }
 appearance();
@@ -61,6 +61,7 @@ const contexts={
 };
 for(const a of aulas){
  a.examples.push(...(contexts[a.id]||[]));
+ if(uiLang!=='pt')localLesson(a);
  a.key=norm(a.term);a.roman=norm(a.romaji);
  a.index=norm([a.term,a.romaji,a.meaning,a.pattern,a.note,...a.examples.flatMap(e=>e.slice(0,3).concat(e[4]||''))].join('|'));
 }
@@ -75,18 +76,18 @@ function sentence(a,text,cls){
 }
 function toggle(set,id){if(set.has(id))set.delete(id);else set.add(id);persist()}
 function bookmark(a,full=false){
- const yes=saved.has(a.id),action=yes?'Remover dos salvos':'Salvar';
- const b=button(full?(yes?'Salvo':'Salvar'):'',()=>{
+ const yes=saved.has(a.id),action=yes?L10n('Remover dos salvos'):L10n('Salvar');
+ const b=button(full?(yes?L10n('Salvo'):L10n('Salvar')):'',()=>{
   toggle(saved,a.id);render(false);
   if(full){b.replaceWith(bookmark(a,true))}
-  else{document.querySelector('[data-save="'+a.id+'"]')?.focus({preventScroll:true});if(storageOK)toast(saved.has(a.id)?'Adicionado aos salvos':'Removido dos salvos')}
+  else{document.querySelector('[data-save="'+a.id+'"]')?.focus({preventScroll:true});if(storageOK)toast(saved.has(a.id)?L10n('Adicionado aos salvos'):L10n('Removido dos salvos'))}
  },full?'btn save':'mark','bookmark');
  b.dataset.save=a.id;b.title=action;b.setAttribute('aria-label',action+' · '+a.term);pressed(b,yes);return b;
 }
 function card(a){
  const c=el('article','card'),top=el('div','cardTop'),word=el('div','word');
  c.dataset.l=a.level;top.append(badge(a));
- if(done.has(a.id)){const tag=el('span','done','Estudado');tag.prepend(icon('check'));top.append(tag)}
+ if(done.has(a.id)){const tag=el('span','done',L10n('Estudado'));tag.prepend(icon('check'));top.append(tag)}
  top.append(bookmark(a));
  const open=button(a.term,()=>lesson(a),'term'+(a.term.length>7?' long':''));open.lang='ja';open.dataset.open=a.id;
  open.setAttribute('aria-label',a.term+' · '+a.meaning);
@@ -94,7 +95,7 @@ function card(a){
  c.append(top,word,el('p','meaning',a.meaning),sentence(a,a.examples[0][0],'example'));return c;
 }
 for(const n of ['',...levels]){
- const b=button(n?'N'+n:'Todos',()=>{level=n;render()},'');
+ const b=button(n?'N'+n:L10n('Todos'),()=>{level=n;render()},'');
  if(n)b.prepend(el('span','dot'));b.dataset.l=n;$('levels').append(b);
 }
 function render(reset=true){
@@ -102,24 +103,24 @@ function render(reset=true){
  const q=norm(input.value.trim());
  results=aulas.filter(a=>(!level||a.level===level)&&(!onlySaved||saved.has(a.id))&&(!status||(status==='done'?done.has(a.id):!done.has(a.id)))&&(!q||a.index.includes(q)||(q==='wo'&&a.term==='を')));
  const rank=a=>a.key===q||a.roman===q?0:a.key.startsWith(q)||a.roman.startsWith(q)?1:a.key.includes(q)||a.roman.includes(q)?2:3;
- if(order==='abc')results.sort((a,b)=>a.romaji.localeCompare(b.romaji,'pt-BR'));
+ if(order==='abc')results.sort((a,b)=>a.romaji.localeCompare(b.romaji,'en'));
  else if(q)results.sort((a,b)=>rank(a)-rank(b));
  for(const b of $('levels').children)pressed(b,b.dataset.l===level);
  $('filters').classList.toggle('active',!!(status||order));$('reset').hidden=!(level||status||order||input.value);
  $('erase').hidden=!input.value;document.querySelector('kbd').hidden=!!input.value;
- $('count').replaceChildren(el('strong','',results.length),results.length===1?' estrutura':' estruturas');
+ $('count').replaceChildren(el('strong','',results.length),results.length===1?L10n(' estrutura'):L10n(' estruturas'));
  $('items').replaceChildren(...results.slice(0,limit).map(card));
  $('more').hidden=limit>=results.length;
  if(!results.length){
   const empty=el('div','empty'),none=onlySaved&&!saved.size;
-  empty.append(el('h2','',none?'Seus salvos ficam aqui':'Nenhuma estrutura encontrada'),el('p','',none?'Use o marcador no canto de cada cartão para guardar uma aula.':'Experimente outra palavra ou remova os filtros.'),button(none?'Explorar gramática':'Limpar filtros',()=>section(none?false:onlySaved),'btn primary'));
+  empty.append(el('h2','',none?L10n('Seus salvos ficam aqui'):L10n('Nenhuma estrutura encontrada')),el('p','',none?L10n('Use o marcador no canto de cada cartão para guardar uma aula.'):L10n('Experimente outra palavra ou remova os filtros.')),button(none?L10n('Explorar gramática'):L10n('Limpar filtros'),()=>section(none?false:onlySaved),'btn primary'));
   $('items').append(empty);
  }
 }
 function section(isSaved){
  onlySaved=isSaved;input.value='';level=order=status='';
- $('title').textContent=isSaved?'Estruturas salvas':'Gramática japonesa';
- $('intro').textContent=isSaved?'Reveja as aulas que você guardou neste navegador.':'Do JLPT N5 ao N2, com frases em contexto e tempos verbais.';
+ $('title').textContent=isSaved?L10n('Estruturas salvas'):L10n('Gramática japonesa');
+ $('intro').textContent=isSaved?L10n('Reveja as aulas que você guardou neste navegador.'):L10n('Do JLPT N5 ao N2, com frases em contexto e tempos verbais.');
  $('library').removeAttribute('aria-current');$('saved').removeAttribute('aria-current');$(isSaved?'saved':'library').setAttribute('aria-current','page');render();
 }
 $('saved').onclick=()=>section(true);$('library').onclick=()=>section(false);$('reset').onclick=()=>section(onlySaved);
@@ -163,33 +164,36 @@ dialog.onclose=()=>{
 function actionRow(...buttons){const row=el('div','actions');row.append(...buttons);body.append(row);return row}
 function explain(a,example,host=body){
  const [text,reading,pt,parts]=example;
+ if(uiLang!=='pt')explainLocalized(a,example,host,{el,button,jp,sentence});
+ else {
  host.append(sentence(a,text,'sentence'),jp('p','reading',reading),el('p','',pt));
  if(example[4]){
   const note=el('aside','tenseNote');
-  note.append(el('h3','','Tempo e aspecto'),el('p','',example[4]));host.append(note);
+  note.append(el('h3','',L10n('Tempo e aspecto')),el('p','',example[4]));host.append(note);
  }
- host.append(el('h3','','Trecho por trecho'));
+ host.append(el('h3','',L10n('Trecho por trecho')));
  for(const [piece,desc] of parts){
   const row=el('div','line'),word=button(piece,()=>window.bunpo.lookup(piece.replace(/[。、！？「」『』]/g,''),example),'piece');
-  word.lang='ja';word.title='Consultar no dicionário';row.append(word,el('span','',desc));host.append(row);
+  word.lang='ja';word.title=L10n('Consultar no dicionário');row.append(word,el('span','',desc));host.append(row);
  }
- const bar=actionRow(button('Consultar seleção',()=>{
+ }
+ const bar=actionRow(button(L10n('Consultar seleção'),()=>{
   const selected=window.getSelection().toString().trim();
-  if(!selected||!text.includes(selected)||selected.length>60){bar.firstChild.textContent='Selecione um trecho da frase acima';return}
+  if(!selected||!text.includes(selected)||selected.length>60){bar.firstChild.textContent=L10n('Selecione um trecho da frase acima');return}
   window.bunpo.lookup(selected,example);
- }),button('Cartão da frase',()=>window.bunpo.card([text,reading,pt,'','','Gramática N'+a.level]),'btn','anki'));
+ }),button(L10n('Cartão da frase'),()=>window.bunpo.card([text,reading,example[2],'','',L10n('Gramática N')+a.level]),'btn','anki'));
  if(host!==body)host.append(bar);
  bar.firstChild.onpointerdown=e=>e.preventDefault();
 }
 // Cada linha combina a forma de dicionário, a negativa, a base de ます e a forma em て.
 const verbs=[
- ['食べる','食べない','食べ','食べて','パンを','pão','como','comer','comi','comendo'],
+ ['食べる','食べない','食べ','食べて','パンを',L10n('pão'),'como','comer','comi','comendo'],
  ['書く','書かない','書き','書いて','日記を','no diário','escrevo','escrever','escrevi','escrevendo'],
  ['読む','読まない','読み','読んで','本を','um livro','leio','ler','li','lendo'],
  ['見る','見ない','見','見て','映画を','um filme','vejo','ver','vi','vendo'],
  ['話す','話さない','話し','話して','日本語を','japonês','falo','falar','falei','falando'],
  ['勉強する','勉強しない','勉強し','勉強して','数学を','matemática','estudo','estudar','estudei','estudando'],
- ['飲む','飲まない','飲み','飲んで','お茶を','chá','bebo','beber','bebi','bebendo'],
+ ['飲む','飲まない','飲み','飲んで','お茶を',L10n('chá'),'bebo','beber','bebi','bebendo'],
  ['待つ','待たない','待ち','待って','バスを','o ônibus','espero','esperar','esperei','esperando'],
  ['泳ぐ','泳がない','泳ぎ','泳いで','海で','no mar','nado','nadar','nadei','nadando'],
  ['遊ぶ','遊ばない','遊び','遊んで','外で','lá fora','brinco','brincar','brinquei','brincando'],
@@ -201,71 +205,75 @@ const verbs=[
  ['来る','来ない','来','来て','ここに','aqui','venho','vir','vim','vindo']
 ];
 function compareVerbs(text){
- const details=el('details','verbLab'),summary=el('summary','','Comparar tempos verbais');
+ const details=el('details','verbLab'),summary=el('summary','',L10n('Comparar tempos verbais'));
  const tools=el('div','verbTools'),pick=el('select'),grid=el('div','verbGrid');
- const register=el('select');pick.setAttribute('aria-label','Verbo de comparação');
- register.setAttribute('aria-label','Registro de fala');
- register.append(new Option('Forma simples','plain'),new Option('Forma polida','polite'));
- verbs.forEach(([v,,,,,,,inf],i)=>pick.append(new Option(v+' · '+inf,i)));
+ const register=el('select');pick.setAttribute('aria-label',L10n('Verbo de comparação'));
+ register.setAttribute('aria-label',L10n('Registro de fala'));
+ register.append(new Option(L10n('Forma simples'),'plain'),new Option(L10n('Forma polida'),'polite'));
+ verbs.forEach(([v,,,,,,,inf],i)=>pick.append(new Option(v+' · '+(uiLang==='pt'?inf:verbData[i][uiLang==='en'?0:3]),i)));
  const match=verbs.findIndex(([v,n,stem])=>text.includes(v)||text.includes(n.slice(0,-1))||(/\p{Script=Han}/u.test(stem[0])&&text.includes(stem[0])));
  pick.selectedIndex=Math.max(0,match);
  tools.append(pick,register);
- details.append(summary,el('p','muted','Compare o mesmo verbo em frases de treino. A forma não passada pode indicar hábito ou futuro. Observe a expressão de tempo.'),tools,grid);
+ details.append(summary,el('p','muted',L10n('Compare o mesmo verbo em frases de treino. A forma não passada pode indicar hábito ou futuro. Observe a expressão de tempo.')),tools,grid);
  function draw(){
   const [v,n,stem,te,obj,pt,now,inf,past,ger]=verbs[pick.selectedIndex];
   const polite=register.value==='polite',base=polite?stem+'ます':v;
   const negative=polite?stem+'ません':n;
   const pastJP=polite?stem+'ました':te.slice(0,-1)+(te.endsWith('で')?'だ':'た');
   const motion=v==='行く'||v==='来る';
-  grid.replaceChildren();
+  grid.replaceChildren();let formNo=0;
   for(const [label,when,form,tr] of [
-   ['Hábito','毎日',base,'Todo dia '+now],
-   ['Futuro','明日',base,v==='行く'?'Amanhã vou':'Amanhã vou '+inf],
-   ['Futuro negativo','明日',negative,v==='行く'?'Amanhã não vou':'Amanhã não vou '+inf],
-   ['Passado','昨日',pastJP,'Ontem '+past],
-   ['Passado negativo','昨日',polite?stem+'ませんでした':n.slice(0,-1)+'かった','Ontem não '+past],
-   [motion?'Estado atual':'Em andamento','今',te+(polite?'います':'いる'),motion?'Agora estou':'Agora estou '+ger],
-   [motion?'Estado passado':'Em andamento no passado','そのとき',te+(polite?'いました':'いた'),motion?'Naquele momento eu estava':'Naquele momento eu estava '+ger]
+   [L10n('Hábito'),'毎日',base,'Todo dia '+now],
+   [L10n('Futuro'),'明日',base,v==='行く'?'Amanhã vou':'Amanhã vou '+inf],
+   [L10n('Futuro negativo'),'明日',negative,v==='行く'?'Amanhã não vou':'Amanhã não vou '+inf],
+   [L10n('Passado'),'昨日',pastJP,'Ontem '+past],
+   [L10n('Passado negativo'),'昨日',polite?stem+'ませんでした':n.slice(0,-1)+'かった','Ontem não '+past],
+   [motion?L10n('Estado atual'):L10n('Em andamento'),'今',te+(polite?'います':'いる'),motion?'Agora estou':'Agora estou '+ger],
+   [motion?L10n('Estado passado'):L10n('Em andamento no passado'),'そのとき',te+(polite?'いました':'いた'),motion?'Naquele momento eu estava':'Naquele momento eu estava '+ger]
   ]){
    const row=el('div'),line=jp('div','',when+'、'+obj);
    line.append(jp('mark','',form),'。');
-   row.append(el('strong','',label),line,el('span','muted',tr+' '+(v==='行く'&&form.startsWith(te)?'na escola':pt)+'.'));grid.append(row);
+   row.append(el('strong','',label),line,el('span','muted',uiLang!=='pt'?verbPhrase(pick.selectedIndex,formNo++):tr+' '+(v==='行く'&&form.startsWith(te)?'na escola':pt)+'.'));grid.append(row);
   }
-  if(motion)grid.append(el('p','muted','Com 行く e 来る, a forma em ている pode expressar o estado de quem já chegou ao destino. Nos dois últimos exemplos, a pessoa já está lá.'));
-  if(v==='来る')grid.append(el('p','muted','Leituras de 来る, 来ない, 来ます e 来て em ordem — くる, こない, きます e きて.'));
+  if(motion)grid.append(el('p','muted',L10n('Com 行く e 来る, a forma em ている pode expressar o estado de quem já chegou ao destino. Nos dois últimos exemplos, a pessoa já está lá.')));
+  if(v==='来る')grid.append(el('p','muted',L10n('Leituras de 来る, 来ない, 来ます e 来て em ordem — くる, こない, きます e きて.')));
  }
  details.ontoggle=()=>{if(details.open)draw()};register.onchange=pick.onchange=draw;
  return details;
 }
 function lesson(a){
  returnId=a.id;modal(badge(a),a.term,true);$('meta').append(a.romaji);
- body.append(el('p','muted',a.meaning),el('h3','','Como formar'),el('div','pattern',a.pattern),el('p','',a.note));
+ body.append(el('p','muted',a.meaning),el('h3','',L10n('Como formar')),el('div','pattern',a.pattern),el('p','',a.note));
+ if(uiLang!=='pt'&&!detailedLessons[a.id]){
+  const hint=el('details','formHelp');
+  hint.append(el('summary','',bilingual('How to build the form','接续提示')),el('p','muted',formTip(a)));body.append(hint);
+ }
  const tabs=el('div','exampleTabs'),panel=el('section','examplePanel');
- tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Escolher frase');
- body.append(el('h3','','Frases em contexto'),tabs,panel);
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label',L10n('Escolher frase'));
+ body.append(el('h3','',L10n('Frases em contexto')),tabs,panel);
  const query=norm(input.value.trim()),examples=a.examples;
- const firstLong=examples.findIndex(e=>e[4]);
+ const firstLong=examples.findIndex(e=>e.length>4);
  const match=query&&!a.key.includes(query)&&!a.roman.includes(query)
    ? examples.findIndex(e=>norm([...e.slice(0,3),e[4]||''].join('|')).includes(query)) : -1;
  function show(i){
   const example=examples[i];
   Array.from(tabs.children).forEach((b,j)=>pressed(b,i===j));
-  panel.replaceChildren();panel.setAttribute('aria-label','Frase '+(i+1)+' de '+examples.length);
+  panel.replaceChildren();panel.setAttribute('aria-label',L10n('Frase ')+(i+1)+L10n(' de ')+examples.length);
   explain(a,example,panel);
   panel.append(compareVerbs(example[0]));
  }
  examples.forEach((e,i)=>{
-  const name=e[4]?(i===firstLong?'Frase longa':'Outro uso'):(firstLong>1?'Base '+(i+1):'Frase base');
+  const name=e.length>4?(i===firstLong?L10n('Frase longa'):L10n('Outro uso')):(firstLong>1?L10n('Base ')+(i+1):L10n('Frase base'));
   tabs.append(button(name,()=>show(i),'btn'));
  });
- show(match>=0?match:Math.max(0,firstLong));
+ show(match>=0?match:uiLang==='pt'?Math.max(0,firstLong):0);
  const next=results[results.indexOf(a)+1];
  function check(){
-  const b=button(done.has(a.id)?'Estudado':'Marcar como estudado',()=>{toggle(done,a.id);render(false);const other=check();b.replaceWith(other);other.focus({preventScroll:true})},'btn primary','check');
+  const b=button(done.has(a.id)?L10n('Estudado'):L10n('Marcar como estudado'),()=>{toggle(done,a.id);render(false);const other=check();b.replaceWith(other);other.focus({preventScroll:true})},'btn primary','check');
   pressed(b,done.has(a.id));return b;
  }
- const row=actionRow(check(),bookmark(a,true));if(next)row.append(button('Próxima aula',()=>lesson(next)));
- if(!storageOK)body.append(el('p','muted','Armazenamento indisponível neste navegador.'));
+ const row=actionRow(check(),bookmark(a,true));if(next)row.append(button(L10n('Próxima aula'),()=>lesson(next)));
+ if(!storageOK)body.append(el('p','muted',L10n('Armazenamento indisponível neste navegador.')));
 }
 function choice(id,label,values,current){
  const l=el('label','',label),s=el('select'),w=el('div','selectWrap');l.htmlFor=id;s.id=id;
@@ -273,27 +281,27 @@ function choice(id,label,values,current){
  s.value=current;w.append(s,icon('down'));body.append(l,w);return s;
 }
 $('filters').onclick=()=>{
- modal('Biblioteca','Filtros');
- const s=choice('state','Progresso',[['','Todos os tópicos'],['new','Ainda não estudados'],['done','Estudados']],status);
- const o=choice('order','Ordenar por',[['','Ordem de estudo'],['abc','Rōmaji de A a Z']],order);
- actionRow(button('Aplicar filtros',()=>{status=s.value;order=o.value;dialog.close();render()},'btn primary'),button('Limpar',()=>{s.value=o.value=''}));
+ modal(L10n('Biblioteca'),L10n('Filtros'));
+ const s=choice('state',L10n('Progresso'),[['',L10n('Todos os tópicos')],['new',L10n('Ainda não estudados')],['done',L10n('Estudados')]],status);
+ const o=choice('order',L10n('Ordenar por'),[['',L10n('Ordem de estudo')],['abc',L10n('Rōmaji de A a Z')]],order);
+ actionRow(button(L10n('Aplicar filtros'),()=>{status=s.value;order=o.value;dialog.close();render()},'btn primary'),button(L10n('Limpar'),()=>{s.value=o.value=''}));
 };
 $('progress').onclick=()=>{
- modal('Meu estudo','Progresso');
- body.append(el('p','muted',done.size+' de '+aulas.length+' estruturas estudadas · '+saved.size+' salvas'));
+ modal(L10n('Meu estudo'),L10n('Progresso'));
+ body.append(el('p','muted',done.size+L10n(' de ')+aulas.length+L10n(' estruturas estudadas · ')+saved.size+L10n(' salvas')));
  for(const l of levels){
   const all=aulas.filter(a=>a.level===l),n=all.filter(a=>done.has(a.id)).length;
   const row=el('div','cardTop'),meter=el('progress');meter.max=all.length;meter.value=n;meter.setAttribute('aria-label','N'+l);
-  row.append(badge(all[0]),el('span','',n+' de '+all.length));body.append(row,meter);
+  row.append(badge(all[0]),el('span','',n+L10n(' de ')+all.length));body.append(row,meter);
  }
- body.append(el('p','muted','Abra uma aula e marque como estudada para atualizar seu progresso neste navegador.'));
- actionRow(button('Ver pendentes',()=>{dialog.close();$('library').click();status='new';render()},'btn primary'));
+ body.append(el('p','muted',L10n('Abra uma aula e marque como estudada para atualizar seu progresso neste navegador.')));
+ actionRow(button(L10n('Ver pendentes'),()=>{dialog.close();$('library').click();status='new';render()},'btn primary'));
 };
 $('info').onclick=()=>{
- modal('Bunpō','Sobre a biblioteca');
- body.append(el('p','','Os níveis N5 a N2 são referências de estudo. O JLPT não divulga uma lista oficial fechada de gramática. Um mesmo padrão pode aparecer em níveis diferentes conforme o material didático.'),
- el('h3','','Como estudar'),el('p','','Procure uma expressão, sua leitura em letras latinas ou um significado. Abra uma aula e alterne entre a frase base e os dois exemplos comentados. Cada exemplo novo tem uma leitura em kana e uma análise de tempo e aspecto. Abra “Comparar tempos verbais” para praticar as formas simples e polidas. Depois, pratique com questões de tradução.'),
- el('h3','','Privacidade'),el('p','','O navegador guarda o progresso, os salvos, as preferências e o mapeamento de campos do Anki. O AnkiConnect é acessado no computador somente por solicitação. A busca é local. A escrita salva localmente os kanjis concluídos e a melhor pontuação de cada um. Traços adicionais são consultados no KanjiVG pelo GitHub, que recebe o código do caractere. Limpar os dados do site apaga as preferências e o progresso.'));
+ modal('Bunpō',L10n('Sobre a biblioteca'));
+ body.append(el('p','',L10n('Os níveis N5 a N2 são referências de estudo. O JLPT não divulga uma lista oficial fechada de gramática. Um mesmo padrão pode aparecer em níveis diferentes conforme o material didático.')),
+ el('h3','',L10n('Como estudar')),el('p','',L10n('Procure uma expressão, sua leitura em letras latinas ou um significado. Abra uma aula e alterne entre a frase base e os dois exemplos comentados. Cada exemplo novo tem uma leitura em kana e uma análise de tempo e aspecto. Abra “Comparar tempos verbais” para praticar as formas simples e polidas. Depois, pratique com questões de tradução.')),
+ el('h3','',L10n('Privacidade')),el('p','',L10n('O navegador guarda o progresso, os salvos, as preferências e o mapeamento de campos do Anki. O AnkiConnect é acessado no computador somente por solicitação. A busca é local. A escrita salva localmente os kanjis concluídos e a melhor pontuação de cada um. Traços adicionais são consultados no KanjiVG pelo GitHub, que recebe o código do caractere. Limpar os dados do site apaga as preferências e o progresso.')));
 };
 function shuffled(items){
  const copy=items.slice();
@@ -301,22 +309,23 @@ function shuffled(items){
  return copy;
 }
 function practice(){
- modal('Praticar','Treino de tradução');
- body.append(el('p','muted','Leia cada frase em japonês e escolha a tradução. Confira a explicação após responder.'));
- const groups=[['','Todos os níveis'],...levels.map(n=>[n,'JLPT N'+n])];
- if(saved.size)groups.push(['saved','Salvos ('+saved.size+')']);
- if(done.size)groups.push(['done','Estudados ('+done.size+')']);
- const g=choice('group','Conteúdo',groups,onlySaved&&saved.size?'saved':level);
- const type=choice('exampleType','Tipo de frase',[['mix','Todas as frases'],['long','Frases longas'],['context','Com análise de tempo e aspecto'],['base','Frases base']],'mix');
- const count=choice('size' ,'Questões por rodada',[['5','Até 5'],['10','Até 10'],['20','Até 20']],'5');
- actionRow(button('Iniciar treino',()=>{
+ modal(L10n('Praticar'),L10n('Treino de tradução'));
+ body.append(el('p','muted',L10n('Leia cada frase em japonês e escolha a tradução. Confira a explicação após responder.')));
+ const groups=[['',L10n('Todos os níveis')],...levels.map(n=>[n,'JLPT N'+n])];
+ if(saved.size)groups.push(['saved',L10n('Salvos (')+saved.size+')']);
+ if(done.size)groups.push(['done',L10n('Estudados (')+done.size+')']);
+ const g=choice('group',L10n('Conteúdo'),groups,onlySaved&&saved.size?'saved':level);
+ const type=choice('exampleType',L10n('Tipo de frase'),[['mix',L10n('Todas as frases')],['long',L10n('Frases longas')],['context',L10n('Com análise de tempo e aspecto')],['base',L10n('Frases base')]],'mix');
+ if(uiLang!=='pt')body.append(el('p','muted',bilingual('Practice uses examples translated into English, including those translated on this device during this session.','练习仅使用已有中文译文的例句，包括本次在设备上翻译的例句。')));
+ const count=choice('size' ,L10n('Questões por rodada'),[['5',L10n('Até 5')],['10',L10n('Até 10')],['20',L10n('Até 20')]],'5');
+ actionRow(button(L10n('Iniciar treino'),()=>{
  const pool=aulas.filter(a=>!g.value||a.level===g.value||(g.value==='saved'&&saved.has(a.id))||(g.value==='done'&&done.has(a.id)));
  const pick=a=>{
-  const options=a.examples.filter(e=>type.value==='mix'||(type.value==='base'?!e[4]:!!e[4]));
+  const options=a.examples.filter(e=>e[2]&&(type.value==='mix'||(type.value==='base'?!e[4]:!!e[4])));
   return type.value==='long'?options[0]:shuffled(options)[0];
  };
  const batch=shuffled(pool).map(a=>({a,ex:pick(a)})).filter(x=>x.ex).slice(0,Number(count.value));
- if(!batch.length){body.append(el('p','muted','Nenhuma frase disponível neste filtro. Escolha outro tipo de frase.'));return}
+ if(!batch.length){body.append(el('p','muted',L10n('Nenhuma frase disponível neste filtro. Escolha outro tipo de frase.')));return}
  play(batch);
  },'btn primary'));
 }
@@ -324,30 +333,30 @@ function play(batch){
  let index=0,hits=0;const missed=[];
  function question(){
   const {a,ex}=batch[index],right=ex[2];
-  modal('Questão '+(index+1)+' de '+batch.length,'Qual é a tradução?');$('meta').append(badge(a));
+  modal(L10n('Questão ')+(index+1)+L10n(' de ')+batch.length,L10n('Qual é a tradução?'));$('meta').append(badge(a));
   body.append(jp('p','sentence',ex[0]));
   const reading=jp('p','reading',ex[1]);reading.hidden=true;
-  body.append(button('Ver leitura',e=>{reading.hidden=!reading.hidden;e.currentTarget.textContent=reading.hidden?'Ver leitura':'Ocultar leitura'},'muted'),reading);
+  body.append(button(L10n('Ver leitura'),e=>{reading.hidden=!reading.hidden;e.currentTarget.textContent=reading.hidden?L10n('Ver leitura'):L10n('Ocultar leitura')},'muted'),reading);
   const choices=new Set([right]);
-  for(const x of shuffled(aulas.filter(x=>x.level===a.level&&x!==a))){choices.add((x.examples.find(e=>!!e[4]===!!ex[4])||x.examples[0])[2]);if(choices.size===4)break}
+  for(const x of shuffled(aulas.filter(x=>x.level===a.level&&x!==a))){choices.add((x.examples.find(e=>e[2]&&!!e[4]===!!ex[4])||x.examples[0])[2]);if(choices.size===4)break}
   const answers=el('div','answers');body.append(answers);
   for(const text of shuffled([...choices])){
    const b=button(text,()=>{
     for(const child of answers.children){child.disabled=true;if(child.textContent===right)child.classList.add('correct')}
     if(text===right)hits++;else{b.classList.add('wrong');missed.push(batch[index])}
-    const feedback=el('p','pattern '+(text===right?'correct':'wrong'),text===right?'Acertou!':'Resposta correta: '+right);
+    const feedback=el('p','pattern '+(text===right?'correct':'wrong'),text===right?L10n('Acertou!'):L10n('Resposta correta: ')+right);
     feedback.setAttribute('role','status');body.append(feedback);
-    const next=button(index+1===batch.length?'Ver resultado':'Próxima questão',()=>{index++;if(index<batch.length)question();else finish()},'btn primary');
+    const next=button(index+1===batch.length?L10n('Ver resultado'):L10n('Próxima questão'),()=>{index++;if(index<batch.length)question();else finish()},'btn primary');
     actionRow(next);body.append(el('h3','',a.term+' · '+a.meaning),el('p','',a.note));explain(a,ex);
     next.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});next.scrollIntoView({block:'nearest'});
    },'btn answer');answers.append(b);
   }
  }
  function finish(){
-  modal('Resultado','Você acertou '+hits+' de '+batch.length);
-  body.append(el('p','muted',missed.length?'Revise as frases que geraram dúvidas e tente outra vez.':'Você acertou a rodada inteira!'));
-  const row=actionRow();if(missed.length)row.append(button('Revisar erros',()=>play(missed),'btn primary'));
-  row.append(button('Novo treino',practice,'btn'+(!missed.length?' primary':'')));
+  modal(L10n('Resultado'),L10n('Você acertou ')+hits+L10n(' de ')+batch.length);
+  body.append(el('p','muted',missed.length?L10n('Revise as frases que geraram dúvidas e tente outra vez.'):L10n('Você acertou a rodada inteira!')));
+  const row=actionRow();if(missed.length)row.append(button(L10n('Revisar erros'),()=>play(missed),'btn primary'));
+  row.append(button(L10n('Novo treino'),practice,'btn'+(!missed.length?' primary':'')));
  }
  question();
 }

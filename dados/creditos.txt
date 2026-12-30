@@ -21,3 +21,17 @@ https://huggingface.co/datasets/arsalan-anwari/kana-sounds
 https://github.com/arsalan-anwari/kana-trainer/tree/88cbdb0ae60b3bb821d4f0cd4961199990998521/data/audio
 CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
 Seleção de 104 gravações MP3 originais, agrupadas em uma só pasta. A opção de reprodução lenta altera a velocidade apenas no navegador.
+
+Japanese–English dictionary · 英语词典
+EDICT / JMdict © Electronic Dictionary Research and Development Group.
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+Via Rikaikun https://github.com/melink14/rikaikun/blob/main/extension/data/dict.dat
+The adapted English definitions remain under CC BY-SA 4.0. We split spellings and readings, normalized labels and glosses, selected senses and added some common short definitions.
+
+Japanese–Chinese dictionary · 日中词典
+https://github.com/lxl66566/Japanese-Chinese-thesaurus
+Community compilation (final.json, repository under the Unlicense). See upstream for individual sources. We extracted kana readings, removed formatting, grouped senses and edited selected entries.
+日中词库基于上述社区项目，提取假名读音，整理释义并修订部分常用词条。其他资料来源详见原项目。
+
+Both indexes supplement word classes and ranking with data from the Portuguese project credited above. The editable en-*.bin and zh-*.bin files contain gzipped UTF-8 JSON arrays of spelling, reading, part of speech, rank and definition. Use gzip -dc to read. See also GPL-3.txt.

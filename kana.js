@@ -107,26 +107,27 @@ const kanaTable=[
  ["ぴょ", "ピョ", "pyo", "pyo", "はっぴょう", "apresentação"]
 ];
 
+for(const row of kanaTable)row[5]=L10n(row[5]);
 function mountKana({studio,script,change}){
  const {el,jp,button,toast}=window.bunpo;
  const group=(cls,...children)=>{const node=el('div',cls);node.append(...children);return node};
- const names=['Hiragana','Katakana'],categories=['Básicos','Com sinais','Combinações'];
+ const names=[L10n('Hiragana'),L10n('Katakana')],categories=[L10n('Básicos'),L10n('Com sinais'),L10n('Combinações')];
  const ranges=[kanaTable.slice(0,46),kanaTable.slice(46,71),kanaTable.slice(71)];
  const notes=[
-  'Leia cada linha da esquerda para a direita. As colunas seguem a ordem a, i, u, e, o.',
-  'Os dois risquinhos (゛) mudam o som, como em か → が. O círculo (゜) transforma o som da linha H em P.',
-  'O segundo sinal é pequeno. Diga きゃ (kya) em um só tempo. Já きや (ki-ya) ocupa dois.'
+  L10n('Leia cada linha da esquerda para a direita. As colunas seguem a ordem a, i, u, e, o.'),
+  L10n('Os dois risquinhos (゛) mudam o som, como em か → が. O círculo (゜) transforma o som da linha H em P.'),
+  L10n('O segundo sinal é pequeno. Diga きゃ (kya) em um só tempo. Já きや (ki-ya) ocupa dois.')
  ];
  const tips={
-  'は':'Como partícula de tópico, は se lê wa.',
-  'へ':'Como partícula de direção, へ se lê e.',
-  'を':'Escrevemos wo em rōmaji. Como partícula, costuma soar como o.',
-  'ん':'O som nasal ocupa um tempo próprio. Evite acrescentar uma vogal no fim.',
-  'し':'Como o início de “xícara”, com um i curto.',
-  'つ':'Junte t e s antes do u, sem pôr uma vogal entre eles.',
-  'ふ':'Solte o ar entre os lábios, sem encostar os dentes no lábio.',
-  'ぢ':'Na pronúncia padrão, ぢ soa como じ. Digite di no teclado japonês.',
-  'づ':'Na pronúncia padrão, づ soa como ず. Digite du no teclado japonês.'
+  'は':L10n('Como partícula de tópico, は se lê wa.'),
+  'へ':L10n('Como partícula de direção, へ se lê e.'),
+  'を':L10n('Escrevemos wo em rōmaji. Como partícula, costuma soar como o.'),
+  'ん':L10n('O som nasal ocupa um tempo próprio. Evite acrescentar uma vogal no fim.'),
+  'し':L10n('Como o início de “xícara”, com um i curto.'),
+  'つ':L10n('Junte t e s antes do u, sem pôr uma vogal entre eles.'),
+  'ふ':L10n('Solte o ar entre os lábios, sem encostar os dentes no lábio.'),
+  'ぢ':L10n('Na pronúncia padrão, ぢ soa como じ. Digite di no teclado japonês.'),
+  'づ':L10n('Na pronúncia padrão, づ soa como ず. Digite du no teclado japonês.')
  };
  let category=0,entry=kanaTable[0],stopBoard=()=>{},revision=0,models,showLatin=true;
  const sound=new Audio();
@@ -135,10 +136,10 @@ function mountKana({studio,script,change}){
  function play(item,slow=false){
   const id=++playing;
   sound.pause();sound.src='audio/'+item[3]+'.mp3';sound.playbackRate=slow ? .72 : 1;
-  sound.play().catch(()=>{if(id===playing)toast('Não deu para tocar o áudio. Confira a conexão e tente de novo.')});
+  sound.play().catch(()=>{if(id===playing)toast(L10n('Não deu para tocar o áudio. Confira a conexão e tente de novo.'))});
  }
  function audioButton(item,slow=false){
-  const b=button(slow?'Devagar':'Ouvir',()=>play(item,slow),'kaAudio'+(slow?' slow':''));
+  const b=button(slow?L10n('Devagar'):L10n('Ouvir'),()=>play(item,slow),'kaAudio'+(slow?' slow':''));
   const wave=group('kaWave',...Array.from({length:5},()=>el('i')));
   wave.setAttribute('aria-hidden','true');b.prepend(wave);return b;
  }
@@ -155,7 +156,7 @@ function mountKana({studio,script,change}){
  function progress(){
   const signs=new Set(ranges[category].flatMap(item=>[...item[script]]));
   const done=[...signs].filter(c=>inkRecords[c]).length;
-  return done+' de '+signs.size+' sinais escritos';
+  return done+L10n(' de ')+signs.size+L10n(' sinais escritos');
  }
  function example(item){
   const reading=item[4].replace(/[ぁ-ゖァ-ヶ]/gu,c=>{
@@ -163,20 +164,20 @@ function mountKana({studio,script,change}){
    return String.fromCharCode(script?(n<0x30a0?n+96:n):(n>0x30a0?n-96:n));
   });
   const word=jp('span','',reading);
-  word.title='Leitura para treino. Grafia de referência · '+item[4];
+  word.title=L10n('Leitura para treino. Grafia de referência · ')+item[4];
   return group('kaExample',word,el('span','','· '+item[5]));
  }
  function goHome(){table();studio.scrollIntoView({block:'start'})}
- const back=()=>button('Tabela',goHome,'btn','grid');
+ const back=()=>button(L10n('Tabela'),goHome,'btn','grid');
  function table(){
   clear();
   const scripts=switcher(names,script,i=>{script=i;change(i);table()},'kaScripts');
   ['あ','ア'].forEach((c,i)=>scripts.children[i].prepend(jp('span','',c)));
   const groups=switcher(categories,category,i=>{category=i;entry=ranges[i][0];table()},'kaCategories');
-  const read=button('Leitura',()=>quiz(false),'btn','cards');
-  const hear=button('Escuta',()=>quiz(true),'btn primary');
+  const read=button(L10n('Leitura'),()=>quiz(false),'btn','cards');
+  const hear=button(L10n('Escuta'),()=>quiz(true),'btn primary');
   hear.prepend(group('kaWave',...Array.from({length:5},()=>el('i'))));
-  const bar=group('kaBar',scripts,group('kaTests',el('span','','Treinar'),read,hear));
+  const bar=group('kaBar',scripts,group('kaTests',el('span','',L10n('Treinar')),read,hear));
   const grid=group('kaGrid'+(category===2?' combined':''));
   const tiles=[],selected=group('kaSelected'),pool=ranges[category];
   function select(item,audible=true){
@@ -187,15 +188,15 @@ function mountKana({studio,script,change}){
    const title=group('kaTop',el('span','',names[script]),el('span','',String(i+1).padStart(2,'0')+' / '+pool.length));
    const step=delta=>select(pool[(i+delta+pool.length)%pool.length]);
    const prev=button('‹',()=>step(-1),'kaArrow'),next=button('›',()=>step(1),'kaArrow');
-   prev.setAttribute('aria-label','Kana anterior');next.setAttribute('aria-label','Próximo kana');
+   prev.setAttribute('aria-label',L10n('Kana anterior'));next.setAttribute('aria-label',L10n('Próximo kana'));
    const pair=group('kaPair',jp('strong','',item[script]),group('kaReading',el('b','',item[2]),jp('span','',item[1-script])));
    pair.setAttribute('aria-live','polite');
    const face=group('kaFace',title,group('kaDisplay',prev,pair,next),listening(item));
-   const write=button('Escrever '+item[script],()=>writing(0),'btn primary kaWrite','pen');
+   const write=button(L10n('Escrever ')+item[script],()=>writing(0),'btn primary kaWrite','pen');
    const tip=tips[item[0]]||notes[category];
    selected.replaceChildren(face,group('kaUnder',example(item),el('p','kaNote',tip),write),el('p','kaMobileTip',tip));
   }
-  const latin=button('Rōmaji',()=>{
+  const latin=button(L10n('Rōmaji'),()=>{
    showLatin=!showLatin;latin.setAttribute('aria-pressed',showLatin);grid.classList.toggle('noLatin',!showLatin);
   },'kaLatin');
   latin.setAttribute('aria-pressed',showLatin);grid.classList.toggle('noLatin',!showLatin);
@@ -221,13 +222,13 @@ function mountKana({studio,script,change}){
   };
   const next=()=>step(1);
   const info=el('span','kaNote');
-  function update(){info.textContent=progress()+(inkRecords[c]?' · Melhor marca '+inkRecords[c].best+'%':'')}
+  function update(){info.textContent=progress()+(inkRecords[c]?L10n(' · Melhor marca ')+inkRecords[c].best+'%':'')}
   update();
   const name=group('kaName',jp('b','',entry[script]),el('span','',entry[2]));
-  const head=group('kaBar',back(),name,listening(entry),group('kaSteps',button('Anterior',()=>step(-1),'btn'),button('Próximo',next,'btn primary')));
+  const head=group('kaBar',back(),name,listening(entry),group('kaSteps',button(L10n('Anterior'),()=>step(-1),'btn'),button(L10n('Próximo'),next,'btn primary')));
   const context=group('kaContext',info);
-  if(entry[script].length>1)context.prepend(el('strong','','Parte '+(part+1)+' de 2'),switcher([...entry[script]],part,writing,'kaParts'));
-  const pending=el('p','kaNote','Carregando o modelo…');
+  if(entry[script].length>1)context.prepend(el('strong','',L10n('Parte ')+(part+1)+L10n(' de 2')),switcher([...entry[script]],part,writing,'kaParts'));
+  const pending=el('p','kaNote',L10n('Carregando o modelo…'));
   studio.append(head,context,pending);
   studio.scrollIntoView({block:'start'});
   try{
@@ -242,8 +243,8 @@ function mountKana({studio,script,change}){
    stopBoard=mountWriting({studio,c,paths:models[c],kana:{next,update}});
   }catch{
    if(id!==revision)return;
-   pending.textContent='Não foi possível abrir o modelo.';
-   studio.append(pending,button('Tentar de novo',()=>writing(part)));
+   pending.textContent=L10n('Não foi possível abrir o modelo.');
+   studio.append(pending,button(L10n('Tentar de novo'),()=>writing(part)));
   }
  }
  function shuffle(list){
@@ -259,7 +260,7 @@ function mountKana({studio,script,change}){
   const pool=ranges[category],round=review||shuffle(pool).slice(0,10);
   const missed=[];
   let pos=0;
-  const label=el('h2','',ear?'Treino de escuta':'Treino de leitura');
+  const label=el('h2','',ear?L10n('Treino de escuta'):L10n('Treino de leitura'));
   const card=group('kaQuiz'),panel=group('kaPanel',group('kaBar',back(),label,el('span','kaNote',names[script]+' · '+categories[category])),card);
   studio.append(panel);panel.scrollIntoView({block:'start'});
   const key=x=>x[2]==='wo'?'o':x[2];
@@ -269,11 +270,11 @@ function mountKana({studio,script,change}){
     if(!used.has(key(other))){others.push(other);used.add(key(other))}
     if(others.length===3)break;
    }
-   const count=el('span','','Questão '+(pos+1)+' de '+round.length);
+   const count=el('span','',L10n('Questão ')+(pos+1)+L10n(' de ')+round.length);
    const score=el('span','');
-   function tally(n){score.textContent=n+(n===1?' acerto':' acertos')}
+   function tally(n){score.textContent=n+(n===1?L10n(' acerto'):L10n(' acertos'))}
    tally(pos-missed.length);
-   const prompt=el('h3','',ear?'Qual kana você ouviu?':'Como se lê este kana?');
+   const prompt=el('h3','',ear?L10n('Qual kana você ouviu?'):L10n('Como se lê este kana?'));
    const face=group('kaFace',group('kaTop',count,score),prompt,ear?listening(item):jp('strong','kaBig',item[script]));
    const choices=group('kaOptions'),feedback=group('kaFeedback');feedback.setAttribute('role','status');
    card.replaceChildren(face,choices,feedback);
@@ -285,8 +286,8 @@ function mountKana({studio,script,change}){
      if(choice!==item){missed.push(item);b.classList.add('wrong')}
      for(const btn of choices.children)btn.disabled=true;
      correct.classList.add('correct');tally(pos+1-missed.length);
-     const text=(choice===item?'Acertou! ':'A resposta é ')+item[script]+' · '+item[2];
-     const more=button(pos+1===round.length?'Ver resultado':'Continuar',()=>{if(++pos<round.length)question();else finish()},'btn primary');
+     const text=(choice===item?L10n('Acertou! '):L10n('A resposta é '))+item[script]+' · '+item[2];
+     const more=button(pos+1===round.length?L10n('Ver resultado'):L10n('Continuar'),()=>{if(++pos<round.length)question();else finish()},'btn primary');
      feedback.append(group('kaAnswer',el('strong','',text),example(item)),...ear?[]:[audioButton(item)],more);
      more.focus({preventScroll:true});play(item);
     },'kaOption');
@@ -298,14 +299,14 @@ function mountKana({studio,script,change}){
   }
   function finish(){
    silence();
-   const again=button('Nova rodada',()=>quiz(ear),'btn primary');
+   const again=button(L10n('Nova rodada'),()=>quiz(ear),'btn primary');
    const buttons=group('kaAgain',again);
-   card.replaceChildren(group('kaFace',el('p','','Acertos'),el('strong','kaBig',(round.length-missed.length)+' / '+round.length)));
+   card.replaceChildren(group('kaFace',el('p','',L10n('Acertos')),el('strong','kaBig',(round.length-missed.length)+' / '+round.length)));
    if(missed.length){
     const list=group('kaAgain');
     for(const item of missed)list.append(button(item[script]+' · '+item[2],()=>{entry=item;writing(0)},'btn','pen'));
-    card.append(el('p','kaNote','Escolha um dos sinais para praticar a escrita.'),list);
-    buttons.prepend(button('Revisar erros',()=>quiz(ear,shuffle(missed)),'btn'));
+    card.append(el('p','kaNote',L10n('Escolha um dos sinais para praticar a escrita.')),list);
+    buttons.prepend(button(L10n('Revisar erros'),()=>quiz(ear,shuffle(missed)),'btn'));
    }
    card.append(buttons);
   }

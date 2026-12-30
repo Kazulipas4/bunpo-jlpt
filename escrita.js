@@ -6,10 +6,11 @@ const colecoes=[
  ["Dia a dia","本 本 ほん Livro","学 学校 がっこう Escola","語 日本語 にほんご Japonês","車 車 くるま Carro","駅 駅 えき Estação","家 家 いえ Casa","友 友達 ともだち Amigo","猫 猫 ねこ Gato","犬 犬 いぬ Cachorro","食 食べる たべる Comer","飲 飲む のむ Beber","書 書く かく Escrever"],
  ["Desafio","愛 愛 あい Amor","夢 夢 ゆめ Sonho","心 心 こころ Coração","龍 龍 りゅう Dragão","桜 桜 さくら Cerejeira","難 難しい むずかしい Difícil","風 風 かぜ Vento","電 電車 でんしゃ Trem","魚 魚 さかな Peixe","鳥 鳥 とり Pássaro","漢 漢字 かんじ Kanji","旅 旅 たび Viagem"]
 ];
+for(const pack of colecoes)pack[0]=L10n(pack[0]);
 const inkWords=new Map();
 for(const [, ...items] of colecoes)for(const item of items){
  const [key,word,reading,...pt]=item.split(' ');
- inkWords.set(key,[word,reading,pt.join(' ')]);
+ inkWords.set(key,[word,reading,L10n(pt.join(' '))]);
 }
 const inkPrefs={mode:0,grid:true,speed:1,pack:0,brush:0};
 const scoreKey='bunpo.escrita.v1';
@@ -27,12 +28,12 @@ function checkStroke(points,line){
  const distance=([x,y],p)=>Math.hypot(x-p.x,y-p.y);
  const start=line.getPointAtLength(0),end=line.getPointAtLength(total);
  const first=distance(points[0],start),last=distance(points.at(-1),end);
- if(len<total*.18)return 'Arraste até o fim do traço.';
- if(first+last>distance(points[0],end)+distance(points.at(-1),start)+8)return 'Sentido invertido. Comece pela outra ponta.';
- if(first>12)return 'Ajuste o ponto de partida deste traço.';
- if(len<total*.60)return 'Ficou curto. Estenda um pouco mais.';
- if(len>total*1.8)return 'Faça só um traço antes de levantar a mão.';
- if(last>14)return 'Confira a posição da ponta final.';
+ if(len<total*.18)return L10n('Arraste até o fim do traço.');
+ if(first+last>distance(points[0],end)+distance(points.at(-1),start)+8)return L10n('Sentido invertido. Comece pela outra ponta.');
+ if(first>12)return L10n('Ajuste o ponto de partida deste traço.');
+ if(len<total*.60)return L10n('Ficou curto. Estenda um pouco mais.');
+ if(len>total*1.8)return L10n('Faça só um traço antes de levantar a mão.');
+ if(last>14)return L10n('Confira a posição da ponta final.');
  let sum=0,j=1,max=0;
  for(let n=0;n<=24;n++){
   const travel=len*n/24;
@@ -42,7 +43,7 @@ function checkStroke(points,line){
   const error=distance(p,line.getPointAtLength(total*n/24));
   sum+=error;max=Math.max(max,error);
  }
- if(sum/25>8||max>16)return 'Ajuste a curva ou a posição. Tente seguir o modelo.';
+ if(sum/25>8||max>16)return L10n('Ajuste a curva ou a posição. Tente seguir o modelo.');
  return Math.max(1,Math.round(100-sum/25*4-Math.abs(1-len/total)*14));
 }
 function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
@@ -83,7 +84,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  const current=pool.indexOf(c);
  next=()=>choose(pool[(current+1)%pool.length]);
  const random=()=>{const others=pool.filter(x=>x!==c);choose(others[Math.floor(Math.random()*others.length)])};
- const packSelect=el('select','inkSelect');packSelect.setAttribute('aria-label','Coleção de kanjis');
+ const packSelect=el('select','inkSelect');packSelect.setAttribute('aria-label',L10n('Coleção de kanjis'));
  colecoes.forEach(([name],i)=>packSelect.append(new Option(name,i)));
  packSelect.selectedIndex=inkPrefs.pack;
  packSelect.onchange=()=>{
@@ -95,51 +96,51 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
   const b=button(ch,()=>choose(ch),'inkPick');b.lang='ja';b.classList.toggle('learned',!!inkRecords[ch]);press(b,ch===c);
   b.title=inkWords.get(ch)?.[2]||ch;picks.append(b);return b;
  });
- const shelf=box('inkShelf',packSelect,picks,circle('Sortear outro kanji','dice',random));
+ const shelf=box('inkShelf',packSelect,picks,circle(L10n('Sortear outro kanji'),'dice',random));
  const brand=jp('span','inkSeal',c);
- const definition=box('inkName',el('h2','',word?word[2]:'Kanji '+c),jp('p','',word?word[0]+'   '+word[1]:c));
+ const definition=box('inkName',el('h2','',word?word[2]:L10n('Kanji ')+c),jp('p','',word?word[0]+'   '+word[1]:c));
  const stats=el('span','inkStats');
  statsUpdate=()=>{
   const record=inkRecords[c];
-  stats.textContent=(N?N+' traço'+(N>1?'s':''):'Sem modelo')+(record?'   ·   Melhor marca '+record.best+'%':'')+'   ·   '+series.filter(x=>inkRecords[x]).length+'/'+series.length+' na coleção';
+  stats.textContent=(N?N+L10n(' traço')+(N>1&&uiLang!=='zh'?'s':''):L10n('Sem modelo'))+(record?L10n('   ·   Melhor marca ')+record.best+'%':'')+'   ·   '+series.filter(x=>inkRecords[x]).length+'/'+series.length+L10n(' na coleção');
  }
- const openDict=button('Dicionário',()=>lookup(word?.[0]||c),'inkLink','dictionary');
- const anki=button('Anki',()=>card(word?[...word,'','','Escrita · '+c]:[c]),'inkLink','anki');
- const heading=box('inkHeading',brand,definition,stats,box('inkLinks',openDict,anki,control('Próximo','next',next,'inkNext')));
+ const openDict=button(L10n('Dicionário'),()=>lookup(word?.[0]||c),'inkLink','dictionary');
+ const anki=button('Anki',()=>card(word?[...word,'','',L10n('Escrita · ')+c]:[c]),'inkLink','anki');
+ const heading=box('inkHeading',brand,definition,stats,box('inkLinks',openDict,anki,control(L10n('Próximo'),'next',next,'inkNext')));
  if(chars.length>1){
-  const label=el('span','inkSubset','Da frase');
+  const label=el('span','inkSubset',L10n('Da frase'));
   picks.prepend(label);
   for(const [i,b] of pickButtons.entries())if(i<chars.length)b.classList.add('fromPhrase');
   if(pickButtons[chars.length])picks.insertBefore(el('span','inkSubset',pack[0]),pickButtons[chars.length]);
  }
  studio.append(shelf);
- if(isUnknown)studio.append(el('p','muted','Digite um kanji para buscar. Enquanto isso, pratique com o exemplo abaixo.'));
+ if(isUnknown)studio.append(el('p','muted',L10n('Digite um kanji para buscar. Enquanto isso, pratique com o exemplo abaixo.')));
  studio.append(heading);statsUpdate();
- if(word&&chars.length>1)studio.append(el('p','inkContext','Exemplo de leitura do kanji. A pronúncia pode mudar na frase.'));
+ if(word&&chars.length>1)studio.append(el('p','inkContext',L10n('Exemplo de leitura do kanji. A pronúncia pode mudar na frase.')));
  selected=pickButtons[kanjis.indexOf(c)];
  if(selected)picks.scrollLeft=Math.max(0,selected.offsetLeft-picks.clientWidth/2+20);
  }
  const work=box('inkWork'),model=box('inkModel'),practice=box('inkPractice');
  studio.append(work);work.append(model,practice);
- const diagram=svgNode('svg',{viewBox:'0 0 109 109',role:'img','aria-label':'Sequência de traços de '+c});
+ const diagram=svgNode('svg',{viewBox:'0 0 109 109',role:'img','aria-label':L10n('Sequência de traços de ')+c});
  const pathNodes=paths.map(d=>svgNode('path',{d}));
  const inkPaths=paths.map(d=>new Path2D(d));
  const dot=svgNode('circle',{r:2.6,class:'inkDot'});
  diagram.append(...paths.map(d=>svgNode('path',{d,class:'inkGhost'})),...pathNodes,dot);
  dot.setAttribute('visibility','hidden');
  const status=el('span','inkCount'),speed=el('select','inkSpeed');
- speed.setAttribute('aria-label','Velocidade do modelo');
- for(const v of [.5,1,1.5,2])speed.append(new Option(String(v).replace('.',',')+'×',v));
+ speed.setAttribute('aria-label',L10n('Velocidade do modelo'));
+ for(const v of [.5,1,1.5,2])speed.append(new Option(v.toLocaleString(document.documentElement.lang)+'×',v));
  speed.value=String(inkPrefs.speed);speed.onchange=()=>inkPrefs.speed=Number(speed.value);
  const demo=box('inkSheet',N?diagram:jp('span','inkNoModel',c));
- const play=control('Reproduzir','play',playPause,'inkPlay');
- const back=circle('Traço anterior','previous',()=>showStep(Math.max(0,step-1)));
- const forward=circle('Próximo traço','next',()=>showStep(Math.min(N-1,step+1)));
- const repeat=circle('Repetir este traço','retry',()=>startAnimation(step,true));
+ const play=control(L10n('Reproduzir'),'play',playPause,'inkPlay');
+ const back=circle(L10n('Traço anterior'),'previous',()=>showStep(Math.max(0,step-1)));
+ const forward=circle(L10n('Próximo traço'),'next',()=>showStep(Math.min(N-1,step+1)));
+ const repeat=circle(L10n('Repetir este traço'),'retry',()=>startAnimation(step,true));
  const thumbnails=box('inkFrames'),bar=box('inkTransport',back,play,forward,repeat,speed);
- const caption=box('inkCaption',el('h3','','Ordem dos traços'),status);
+ const caption=box('inkCaption',el('h3','',L10n('Ordem dos traços')),status);
  model.append(caption,demo,bar,thumbnails);
- const cover=box('inkCover',pict('eye'),el('h3','','Teste de memória'),el('p','','Desenhe sem olhar o modelo. Peça uma pista para ver o próximo traço.'),button('Revelar modelo',()=>reveal(true),'inkPlay'));
+ const cover=box('inkCover',pict('eye'),el('h3','',L10n('Teste de memória')),el('p','',L10n('Desenhe sem olhar o modelo. Peça uma pista para ver o próximo traço.')),button(L10n('Revelar modelo'),()=>reveal(true),'inkPlay'));
  model.append(cover);cover.hidden=true;
  let frame=0,step=0,fraction=1,playing=false,single=false,lastTime=0,wait=0,showing=false;
  const lengths=pathNodes.map(p=>p.getTotalLength());
@@ -148,7 +149,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
   const thumb=svgNode('svg',{viewBox:'0 0 109 109','aria-hidden':'true'});
   if(i)thumb.append(svgNode('path',{d:paths.slice(0,i).join(' ')}));
   thumb.append(svgNode('path',{d,class:'inkHot'}));b.append(thumb,el('small','',String(i+1)));
-  b.setAttribute('aria-label','Ver traço '+(i+1));thumbnails.append(b);return b;
+  b.setAttribute('aria-label',L10n('Ver traço ')+(i+1));thumbnails.append(b);return b;
  });
  function display(i,t=1){
   step=i;fraction=t;
@@ -160,7 +161,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
   });
   const point=pathNodes[i].getPointAtLength(lengths[i]*t);
   dot.setAttribute('cx',point.x);dot.setAttribute('cy',point.y);dot.setAttribute('visibility',t<1?'visible':'hidden');
-  status.textContent='Traço '+(i+1)+' de '+N;
+  status.textContent=L10n('Traço ')+(i+1)+L10n(' de ')+N;
   back.disabled=i===0;forward.disabled=i===N-1;
   if(frames[i].getAttribute('aria-pressed')!=='true'){
    frames.forEach((b,k)=>press(b,i===k));
@@ -171,7 +172,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  }
  function stop(){
   cancelAnimationFrame(frame);playing=false;lastTime=0;
-  play.replaceChildren(pict('play'),fraction<1||wait>0?'Continuar':'Reproduzir');
+  play.replaceChildren(pict('play'),fraction<1||wait>0?L10n('Continuar'):L10n('Reproduzir'));
   play.setAttribute('aria-label',play.textContent);play.title=play.textContent;
  }
  function showStep(i){wait=0;display(i);stop()}
@@ -186,7 +187,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  }
  function startAnimation(i,only=false,resume=false){
   stop();single=only;wait=0;playing=true;
-  display(i,resume?fraction:0);play.replaceChildren(pict('pause'),'Pausar');play.title='Pausar';play.setAttribute('aria-label','Pausar');
+  display(i,resume?fraction:0);play.replaceChildren(pict('pause'),L10n('Pausar'));play.title=L10n('Pausar');play.setAttribute('aria-label',L10n('Pausar'));
   frame=requestAnimationFrame(tick);
  }
  function playPause(){
@@ -196,32 +197,32 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
   startAnimation(0);
  }
  if(N)display(N-1);
- else{status.textContent='Modelo tipográfico';bar.hidden=thumbnails.hidden=true;model.append(el('p','inkUnavailable','A ordem dos traços não está disponível. Você pode escrever livremente.'))}
+ else{status.textContent=L10n('Modelo tipográfico');bar.hidden=thumbnails.hidden=true;model.append(el('p','inkUnavailable',L10n('A ordem dos traços não está disponível. Você pode escrever livremente.')))}
  let mode=N?inkPrefs.mode:2,writing=[],pointer=null,trace=[],future=[],feedbackTimer,flash=[],hint=false,replayFrame=0;
  const sheet=box('inkSheet'),pad=el('canvas');pad.width=pad.height=872;
- pad.setAttribute('aria-label','Desenhe '+c+' com o dedo, a caneta ou o mouse');
+ pad.setAttribute('aria-label',L10n('Desenhe ')+c+L10n(' com o dedo, a caneta ou o mouse'));
  const ctx=pad.getContext('2d');ctx.scale(8,8);ctx.lineJoin=ctx.lineCap='round';
  const tabs=box('inkModes'),count=el('span','inkCount'),msg=el('p','inkMessage'),meter=el('progress','inkProgress');
- msg.setAttribute('role','status');meter.max=N||1;meter.setAttribute('aria-label','Progresso da escrita');
- const modes=['Guiado','Memória','Livre'].map((text,i)=>{
+ msg.setAttribute('role','status');meter.max=N||1;meter.setAttribute('aria-label',L10n('Progresso da escrita'));
+ const modes=[L10n('Guiado'),L10n('Memória'),L10n('Livre')].map((text,i)=>{
   const b=button(text,()=>{if(mode===i)return;inkPrefs.mode=mode=i;reset()},'inkMode');
   b.disabled=!N&&i!==2;tabs.append(b);return b;
  });
- const undo=circle('Desfazer','back',()=>{if(trace.length){future.push(trace.pop());afterEdit()}});
- const redo=circle('Refazer','redo',()=>{if(future.length){trace.push(future.pop());afterEdit()}});
- const grid=circle('Alternar grade','grid',()=>{inkPrefs.grid=!inkPrefs.grid;setGrid()});
+ const undo=circle(L10n('Desfazer'),'back',()=>{if(trace.length){future.push(trace.pop());afterEdit()}});
+ const redo=circle(L10n('Refazer'),'redo',()=>{if(future.length){trace.push(future.pop());afterEdit()}});
+ const grid=circle(L10n('Alternar grade'),'grid',()=>{inkPrefs.grid=!inkPrefs.grid;setGrid()});
  function setGrid(){press(grid,inkPrefs.grid);work.classList.toggle('plainSheet',!inkPrefs.grid)}
- const brush=circle('Alternar espessura do pincel','brush',()=>{
-  inkPrefs.brush=(inkPrefs.brush+1)%3;paint();say('Pincel '+['médio','grosso','fino'][inkPrefs.brush]+'.');
+ const brush=circle(L10n('Alternar espessura do pincel'),'brush',()=>{
+  inkPrefs.brush=(inkPrefs.brush+1)%3;paint();say(L10n('Pincel ')+[L10n('médio'),L10n('grosso'),L10n('fino')][inkPrefs.brush]+'.');
  });
- const clean=control('Limpar','retry',reset);
- const tip=control('Pista','hint',()=>{
+ const clean=control(L10n('Limpar'),'retry',reset);
+ const tip=control(L10n('Pista'),'hint',()=>{
   if(trace.length>=N)return;
   hint=true;paint();
   if(mode===1)reveal(true);
-  startAnimation(trace.length,true);say('Observe o traço '+(trace.length+1)+' e tente acompanhar a direção.');
+  startAnimation(trace.length,true);say(L10n('Observe o traço ')+(trace.length+1)+L10n(' e tente acompanhar a direção.'));
  });
- const replay=circle('Rever minha escrita','play',()=>{
+ const replay=circle(L10n('Rever minha escrita'),'play',()=>{
   cancelAnimationFrame(replayFrame);
   const start=performance.now(),steps=trace.map(x=>x.points);
   function draw(now){
@@ -233,9 +234,9 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
   }
   replayFrame=requestAnimationFrame(draw);
  });
- const result=box('inkResult',el('strong','',''),button('Repetir',reset,'inkButton'),control('Próximo','next',next,'inkNext'));
+ const result=box('inkResult',el('strong','',''),button(L10n('Repetir'),reset,'inkButton'),control(L10n('Próximo'),'next',next,'inkNext'));
  result.hidden=true;
- const hide=button('Ocultar modelo',()=>reveal(false),'hideModel');
+ const hide=button(L10n('Ocultar modelo'),()=>reveal(false),'hideModel');
  model.append(hide);
  function reveal(show){
   showing=mode!==1||show;
@@ -246,7 +247,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  }
  const tools=box('inkTools',undo,redo,brush,grid,replay,tip,clean);
  sheet.append(pad);practice.append(box('inkCaption',tabs,count),meter,sheet,msg,tools,result);
- const help=el('p','inkFooter','A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.'+(kana?'':' 188 modelos locais e mais via GitHub.'));
+ const help=el('p','inkFooter',L10n('A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.')+(kana?'':L10n(' 188 modelos locais e mais via GitHub.')));
  studio.append(help);
  function say(text,kind=''){msg.textContent=text;msg.dataset.kind=kind}
  function renderTrace(points,color,width){
@@ -287,16 +288,16 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  function controls(){
   undo.disabled=replay.disabled=!trace.length;redo.disabled=!future.length;
   tip.hidden=mode===2;tip.disabled=trace.length>=N;
-  count.textContent=mode===2?trace.length+' traços':trace.length+' / '+N;
+  count.textContent=mode===2?trace.length+L10n(' traços'):trace.length+' / '+N;
   meter.hidden=mode===2;meter.value=trace.length;
   result.hidden=mode===2||trace.length!==N;
   if(!result.hidden){
    const average=Math.round(trace.reduce((sum,entry)=>sum+entry.score,0)/N);
-   result.firstChild.textContent='Concluído · '+average+'%';
+   result.firstChild.textContent=L10n('Concluído · ')+average+'%';
    inkRecords[c]={best:Math.max(Number(inkRecords[c]?.best)||0,average)};
-   try{localStorage.setItem(scoreKey,JSON.stringify(inkRecords))}catch{toast('O resultado ficará somente nesta sessão.')}
+   try{localStorage.setItem(scoreKey,JSON.stringify(inkRecords))}catch{toast(L10n('O resultado ficará somente nesta sessão.'))}
    selected?.classList.add('learned');statsUpdate();reveal(true);showStep(N-1);
-   say('Você completou '+c+'! Veja sua escrita ou avance para o próximo.','good');
+   say(L10n('Você completou ')+c+L10n('! Veja sua escrita ou avance para o próximo.'),'good');
   }
  }
  function cancelGesture(){
@@ -304,13 +305,13 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  }
  function afterEdit(){
   cancelGesture();hint=false;if(mode===1)reveal(false);
-  say(mode===2?'Escreva como preferir.':'Continue a partir do traço '+Math.min(trace.length+1,N)+'.');
+  say(mode===2?L10n('Escreva como preferir.'):L10n('Continue a partir do traço ')+Math.min(trace.length+1,N)+'.');
   controls();paint();
  }
  function reset(){
   cancelGesture();trace=[];future=[];hint=false;reveal(false);
   modes.forEach((b,i)=>press(b,i===mode));
-  say(['Comece no ponto vermelho e siga a seta.','Escreva de memória. Use a pista se precisar.','Escrita livre, sem correção automática.'][mode]);
+  say([L10n('Comece no ponto vermelho e siga a seta.'),L10n('Escreva de memória. Use a pista se precisar.'),L10n('Escrita livre, sem correção automática.')][mode]);
   controls();paint();
  }
  function position(e){
@@ -339,7 +340,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
   }else{
    trace.push({points:writing,score});future=[];hint=false;
    if(mode===1&&showing)reveal(false);
-   say(mode===2?'Traço registrado.':'Traço '+trace.length+' · '+score+'% de semelhança. Continue!','good');
+   say(mode===2?L10n('Traço registrado.'):L10n('Traço ')+trace.length+' · '+score+L10n('% de semelhança. Continue!'),'good');
   }
   writing=[];controls();paint();
  };

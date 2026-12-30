@@ -112,3 +112,51 @@ for(const [c,lines] of Object.entries(kanaPaths)){
  assert(lines.length&&lines.every(d=>/^[Mm][MmLlCcQqSsHhVvZzAaTt0-9.,+\s-]+$/.test(d)),c);
 }
 console.log({formas:kanaData.length*2,audios:kanaData.length,modelosKana:Object.keys(kanaPaths).length});
+
+const localeData=read('languages.js');
+function catalog(name){
+ const part=localeData.split('const '+name+'=')[1].split(';\n')[0];
+ return JSON.parse(part);
+}
+const localUI=catalog('interfaceText'),translations=catalog('lessonsByLanguage');
+const detailed=catalog('detailedLessons'),usage=catalog('usageNotes');
+const checkPair=v=>assert(v?.length===2&&v.every(x=>typeof x==='string'&&x.trim()),JSON.stringify(v));
+assert.equal(Object.keys(translations).length,ids.size);
+assert.equal(Object.keys(usage).length+Object.keys(detailed).length,ids.size);
+let localized=0;
+for(const {id,examples} of data){
+ const tr=translations[id],parts=detailed[id];
+ assert(tr?.length===6&&tr.every(x=>typeof x==='string'&&x.trim()),id);
+ checkPair(parts?.slice(0,2)||usage[id]);
+ if(!parts){localized++;continue}
+ assert.equal(parts.length,examples.length+2,id);
+ examples.forEach((ex,i)=>{
+  const row=parts[2+i];
+  checkPair(row.slice(0,2));
+  if(ex.length>4)checkPair(row.slice(4,6));
+  for(const lang of [2,3])assert(row[lang]?.length===ex[3].length&&row[lang].every(x=>x.trim()),id);
+  localized++;
+ });
+}
+for(const pair of Object.values(localUI))checkPair(pair);
+for(const entry of kanaData)checkPair(localUI[entry[5]]);
+for(const [date,name,,lines,,note,source] of chapters)
+ for(const key of [date,name,note,source,...lines.map(line=>line[2])])checkPair(localUI[key]);
+for(const group of sets){
+ checkPair(localUI[group[0]]);
+ for(const entry of group.slice(1))checkPair(localUI[entry.split(' ').slice(3).join(' ')]);
+}
+for(const lang of ['en','zh']){
+ const meta=JSON.parse(read('dados/lexico-'+lang+'.json')),words=new Set();
+ let total=0;
+ for(const file of meta.files){
+  assert(file.startsWith(lang+'-'));
+  for(const [word,kana,pos,rank,gloss] of JSON.parse(gunzipSync(readFileSync(new URL('dados/'+file,root))))){
+   assert(word.trim()&&gloss.trim()&&typeof kana==='string'&&typeof pos==='string'&&Number.isFinite(rank));
+   total++;words.add(word);
+  }
+ }
+ assert.equal(total,meta.entries);
+ assert.equal(words.size,meta.headwords);
+ console.log({lang,words:words.size,entries:total,localized,lessons:ids.size});
+}
