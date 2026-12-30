@@ -22,9 +22,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const a=await live.channel(room,()=>{},()=>{});
  const b=await live.channel(room,m=>received.push(m),()=>{});
  try{
-  await a.send({kind:'join',name:'花子'});
+  await a.send({kind:'join',name:'花子',photo:'data:image/jpeg;base64,/9j/test'});
   for(let i=0;i<50&&!received.length;i++)await wait(10);
-  assert.equal(received.length,1);assert.equal(received[0].name,'花子');
+  assert.equal(received.length,1);assert.equal(received[0].name,'花子');assert.equal(received[0].photo,'data:image/jpeg;base64,/9j/test');
   const peers=[...buses.values()][0],receiver=[...peers].find(p=>p.last);
   receiver.onmessage({data:receiver.last});
   const bad=Uint8Array.from(receiver.last);bad[bad.length-1]^=1;

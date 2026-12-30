@@ -75,3 +75,15 @@
 .duForm .duOption{min-height:41px}
 .duForm .duMain{margin-top:19px}
 @media(max-width:740px){.lvCard .lvScore{gap:6px;font-size:.94rem}.lvCard .duPrompt{margin:11px 0}.lvCard .duGrid{margin-top:4px}}
+
+/* Profile photos are shared only inside live rooms. */
+.duPhotoChoice{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.duPhotoChoice input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0}
+.duPhotoOptions{display:grid;gap:2px;min-width:0}
+.duAvatar{overflow:hidden;flex-shrink:0;border-radius:50%}
+.duPhoto{width:100%;height:100%;object-fit:cover;display:block}
+.lvPlayer{display:flex;align-items:center;gap:8px;min-width:0}
+.lvPlayer b{overflow-wrap:anywhere}
+.lvPlayer .duAvatar{width:32px;height:32px}
+.lvScore .lvPlayer:last-child{justify-content:flex-end}
+@media(max-width:520px){.lvPlayer{gap:4px}.lvPlayer .duAvatar{width:25px;height:25px}.lvScore{padding:9px 6px!important}}

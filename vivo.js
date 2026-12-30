@@ -3,6 +3,27 @@ const liveRoom=(()=>{
  const bytes=n=>crypto.getRandomValues(new Uint8Array(n));
  const hex=n=>Array.from(bytes(n),b=>b.toString(16).padStart(2,'0')).join('');
  const make=c=>'#duelo/live.'+c.level+c.mode+c.count+'.'+c.seconds+'.'+hex(16)+'.'+hex(32);
+ function validPhoto(value){
+  if(typeof value!=='string'||value.length>1400||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value))return false;
+  try{
+   const raw=atob(value.split(',')[1]),byte=i=>raw.charCodeAt(i);
+   if(raw.length<12||byte(0)!==255||byte(1)!==216||byte(raw.length-2)!==255||byte(raw.length-1)!==217)return false;
+   let i=2;
+   while(i+4<raw.length){
+    if(byte(i++)!==255)return false;
+    const marker=byte(i++),length=byte(i)*256+byte(i+1);
+    if(length<2||i+length>raw.length)return false;
+    if([192,193,194].includes(marker)){
+     if(length<8)return false;
+     const height=byte(i+3)*256+byte(i+4),width=byte(i+5)*256+byte(i+6);
+     return width>0&&height>0&&width<=64&&height<=64;
+    }
+    if(marker===218||marker===217)return false;
+    i+=length;
+   }
+   return false;
+  }catch{return false}
+ }
  function parse(hash){
   const m=/^#duelo\/live\.([2-5])([mkrwg])(5|10|20)\.(5|10|15|30)\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(hash);
   if(!m)return null;
@@ -103,18 +124,26 @@ const liveRoom=(()=>{
   }
   return {id,send,close(){closed=true;bus?.close();remote.close()}};
  }
- return {make,parse,channel};
+ return {make,parse,channel,validPhoto};
 })();
 
-function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName,engine,studio,topics,questions,review,setRound,scorePanel}){
+function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName,initialPhoto,photoChoice,avatar,engine,studio,topics,questions,review,setRound,scorePanel}){
  const c=liveRoom.parse(link),seconds=c.seconds,now=()=>performance.now();
  let stop=false,pipe,peer='',lastSeen=0,phase='wait',deadline=0,index=0,answer=-1,rival=-1;
  let a='',b='',rounds=[],view='',interval,pulse,clock,meter,feedback,grid,score,begin,net='pending';
  let sentAt=0,offset=0;
  const defaults=[t('Jogador 1','Player 1','玩家 1'),t('Jogador 2','Player 2','玩家 2')];
- const names=[...defaults],mine=host?0:1;
+ const names=[...defaults],photos=['',''],mine=host?0:1;
+ photos[mine]=liveRoom.validPhoto(initialPhoto)?initialPhoto:'';
  let localName=initialName||defaults[mine];names[mine]=localName;
- let opened=now();
+ let opened=now(),photoReceived=false,photoAck=false;
+ function acceptPhoto(m,side){
+  if(m.ack===true)photoAck=true;
+  if(!photoReceived&&liveRoom.validPhoto(m.photo)){
+   photos[side]=m.photo;photoReceived=true;
+   for(const mark of studio.querySelectorAll('[data-du-avatar="'+side+'"]'))mark.replaceWith(avatar(names[side],photos[side],side));
+  }
+ }
  const title=summary(c)+' · '+seconds+' s';
  const status=hint('');status.setAttribute('role','status');
  const notice=t('Conexão experimental via EMQX. Mantenha a aba aberta. Compartilhe o link só com a outra pessoa.','Experimental connection via EMQX. Keep this tab open and share the link only with your opponent.','通过 EMQX 实验性连接，请保持页面打开，邀请链接仅发给对手。');
@@ -135,8 +164,8 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   if(!pipe||stop)return;
   if(host){
    if(!peer)return;
-   pipe.send({kind:'state',to:peer,phase,index,ms:Math.max(0,Math.ceil(deadline-now())),a,b,locked:answer>=0,name:names[0],echo:sentAt?sentAt+now()-lastSeen:0});
-  }else pipe.send({kind:'join',index,answer,name:names[1],stamp:now()});
+   pipe.send({kind:'state',to:peer,phase,index,ms:Math.max(0,Math.ceil(deadline-now())),a,b,locked:answer>=0,name:names[0],photo:photoAck?'':photos[0],ack:!!photos[1],echo:sentAt?sentAt+now()-lastSeen:0});
+  }else pipe.send({kind:'join',index,answer,name:names[1],photo:photoAck?'':photos[1],ack:!!photos[0],stamp:now()});
  }
  function change(to,ms){
   phase=to;deadline=now()+ms;
@@ -159,11 +188,12 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   if(host){
    if(m.kind!=='join')return;
    if(peer&&peer!==m.id){
-    if(phase==='wait'&&now()-lastSeen>8000){peer='';names[1]=defaults[1]}
+    if(phase==='wait'&&now()-lastSeen>8000){peer='';names[1]=defaults[1];photos[1]='';photoReceived=false;photoAck=false}
     else{pipe.send({kind:'full',to:m.id});return}
    }
    const joined=!peer;
    if(joined){peer=m.id;if(profiles.validName(m.name))names[1]=m.name}
+   acceptPhoto(m,1);
    lastSeen=now();sentAt=Number.isFinite(m.stamp)?m.stamp:0;
    if(phase==='play'&&m.index===index&&rival<0&&Number.isInteger(m.answer)&&m.answer>=0&&m.answer<4&&now()<=deadline+450){
     rival=m.answer;render();hostTick();send();
@@ -177,6 +207,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
     typeof m.a!=='string'||typeof m.b!=='string'||!/^[0-4]*$/.test(m.a+m.b)||m.a.length!==m.b.length||
     m.a.length!==m.index+Number(['show','done'].includes(m.phase))||m.phase==='done'&&m.a.length!==c.count)return;
    if(!peer){peer=m.id;if(profiles.validName(m.name))names[0]=m.name;view=''}
+   acceptPhoto(m,0);
    lastSeen=now();
    if(m.index!==index)answer=-1;
    // Estimate one-way latency from the echoed guest clock, excluding time spent at the host.
@@ -215,7 +246,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
    view=key;clock=null;
    const card=row('duCard duCenter lvCard');
    if(phase==='wait'){
-    card.append(h(peer?t('Tudo pronto!','Ready!','准备就绪！'):host?t('Convide seu oponente','Invite your opponent','邀请对手'):t('Entrando na sala','Joining room','正在加入房间')),scorePanel(0,0,title,names),status);
+    card.append(h(peer?t('Tudo pronto!','Ready!','准备就绪！'):host?t('Convide seu oponente','Invite your opponent','邀请对手'):t('Entrando na sala','Joining room','正在加入房间')),scorePanel(0,0,title,names,photos),status);
     if(host){
      begin=main(t('Iniciar partida','Start match','开始对战'),()=>{if(peer&&phase==='wait')change('count',3000)},'trophy');
      card.append(begin);
@@ -226,14 +257,16 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
     clock=el('strong','lvCount','3');card.append(h(t('Prepare-se!','Get ready!','准备！')),clock,hint(title));
    }else if(phase==='done'){
     const x=engine.points(rounds,a),y=engine.points(rounds,b);
-    card.append(h(x===y?t('Empate!','Draw!','平局！'):(x>y?names[0]:names[1])+t(' venceu!',' wins!','获胜！')),scorePanel(x,y,title),review(a,b),back());
+    card.append(h(x===y?t('Empate!','Draw!','平局！'):(x>y?names[0]:names[1])+t(' venceu!',' wins!','获胜！')),scorePanel(x,y,title,names,photos),review(a,b),back());
     clearInterval(interval);
     if(!host){clearInterval(pulse);pipe.close()}
     else{setTimeout(()=>{if(!stop)close()},15000)}
    }else{
     const {kind,q,choices,right}=rounds[index],revealed=phase==='show';
     const x=engine.points(rounds,a),y=engine.points(rounds,b);
-    score=row('lvScore',el('b','',names[0]+'  '+x),el('span','',String(index+1)+' / '+rounds.length),el('b','',y+'  '+names[1]));
+    const left=row('lvPlayer',avatar(names[0],photos[0],0),el('b','',names[0]+'  '+x));
+    const rightSide=row('lvPlayer',el('b','',y+'  '+names[1]),avatar(names[1],photos[1],1));
+    score=row('lvScore',left,el('span','',String(index+1)+' / '+rounds.length),rightSide);
     meter=el('progress','duProgress');meter.max=seconds*1000;meter.value=revealed?0:meter.max;
     meter.setAttribute('aria-label',t('Tempo restante','Time left','剩余时间'));
     clock=el('b','lvClock',revealed?'✓':seconds+' s');
@@ -287,8 +320,8 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
  if(host)join();
  else{
   const card=row('duCard duCenter',h(t('Desafio ao vivo','Live challenge','实时挑战')),scorePanel('–','–',title),hint(notice));
-  const guestName=nameField();card.append(guestName.label);
-  card.append(main(t('Entrar na sala','Join room','加入房间'),()=>{const name=guestName.read();if(name===null)return;localName=name||defaults[mine];names[mine]=localName;join()}),back());display(card);
+  const guestName=nameField(),guestPhoto=photoChoice();card.append(guestName.label,guestPhoto.box);
+  card.append(main(t('Entrar na sala','Join room','加入房间'),async()=>{const name=guestName.read();if(name===null)return;localName=name||defaults[mine];names[mine]=localName;photos[mine]=await guestPhoto.read();if(!stop)join()}),back());display(card);
  }
  return close;
 }
