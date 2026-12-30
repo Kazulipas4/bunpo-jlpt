@@ -45,7 +45,7 @@ function checkStroke(points,line){
  if(sum/25>8||max>16)return 'Ajuste a curva ou a posição. Tente seguir o modelo.';
  return Math.max(1,Math.round(100-sum/25*4-Math.abs(1-len/total)*14));
 }
-function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card}){
+function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana}){
  const {button,el,jp,toast}=window.bunpo;
  const box=(cls,...nodes)=>{const x=el('div',cls);x.append(...nodes);return x};
  const signs={
@@ -72,12 +72,16 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card}){
  const circle=(label,key,fn)=>control(label,key,fn,'inkRound',true);
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const N=paths.length,word=inkWords.get(c);
+ let next,selected,statsUpdate;
+ if(kana){
+  next=kana.next;statsUpdate=kana.update;
+ }else{
  const found=colecoes.findIndex(group=>group.slice(1).some(x=>x[0]===c));
  if(found>=0)inkPrefs.pack=found;
  const pack=colecoes[inkPrefs.pack],series=pack.slice(1).map(x=>x[0]);
  const pool=chars.length>1?chars:series;
  const current=pool.indexOf(c);
- const next=()=>choose(pool[(current+1)%pool.length]);
+ next=()=>choose(pool[(current+1)%pool.length]);
  const random=()=>{const others=pool.filter(x=>x!==c);choose(others[Math.floor(Math.random()*others.length)])};
  const packSelect=el('select','inkSelect');packSelect.setAttribute('aria-label','Coleção de kanjis');
  colecoes.forEach(([name],i)=>packSelect.append(new Option(name,i)));
@@ -95,7 +99,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card}){
  const brand=jp('span','inkSeal',c);
  const definition=box('inkName',el('h2','',word?word[2]:'Kanji '+c),jp('p','',word?word[0]+'   '+word[1]:c));
  const stats=el('span','inkStats');
- function statsUpdate(){
+ statsUpdate=()=>{
   const record=inkRecords[c];
   stats.textContent=(N?N+' traço'+(N>1?'s':''):'Sem modelo')+(record?'   ·   Melhor marca '+record.best+'%':'')+'   ·   '+series.filter(x=>inkRecords[x]).length+'/'+series.length+' na coleção';
  }
@@ -112,8 +116,9 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card}){
  if(isUnknown)studio.append(el('p','muted','Digite um kanji para buscar. Enquanto isso, pratique com o exemplo abaixo.'));
  studio.append(heading);statsUpdate();
  if(word&&chars.length>1)studio.append(el('p','inkContext','Exemplo de leitura do kanji. A pronúncia pode mudar na frase.'));
- const selected=pickButtons[kanjis.indexOf(c)];
+ selected=pickButtons[kanjis.indexOf(c)];
  if(selected)picks.scrollLeft=Math.max(0,selected.offsetLeft-picks.clientWidth/2+20);
+ }
  const work=box('inkWork'),model=box('inkModel'),practice=box('inkPractice');
  studio.append(work);work.append(model,practice);
  const diagram=svgNode('svg',{viewBox:'0 0 109 109',role:'img','aria-label':'Sequência de traços de '+c});
@@ -241,7 +246,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card}){
  }
  const tools=box('inkTools',undo,redo,brush,grid,replay,tip,clean);
  sheet.append(pad);practice.append(box('inkCaption',tabs,count),meter,sheet,msg,tools,result);
- const help=el('p','inkFooter','A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0 · 188 modelos locais e mais via GitHub.');
+ const help=el('p','inkFooter','A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.'+(kana?'':' 188 modelos locais e mais via GitHub.'));
  studio.append(help);
  function say(text,kind=''){msg.textContent=text;msg.dataset.kind=kind}
  function renderTrace(points,color,width){
@@ -291,7 +296,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card}){
    inkRecords[c]={best:Math.max(Number(inkRecords[c]?.best)||0,average)};
    try{localStorage.setItem(scoreKey,JSON.stringify(inkRecords))}catch{toast('O resultado ficará somente nesta sessão.')}
    selected?.classList.add('learned');statsUpdate();reveal(true);showStep(N-1);
-   say('Você completou '+c+'! Veja sua escrita ou pratique outro kanji.','good');
+   say('Você completou '+c+'! Veja sua escrita ou avance para o próximo.','good');
   }
  }
  function cancelGesture(){

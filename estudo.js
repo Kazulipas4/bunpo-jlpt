@@ -15,25 +15,26 @@ const examples=aulas.flatMap(a=>a.examples);
 let page='library',worker,serial=0,delay,context=null,cleanup=()=>{},showCount=18;
 const hero=document.querySelector('.hero'),nav=document.querySelector('nav');
 const pages={
+ kana:['仮名','Hiragana e katakana','Toque em um kana para ouvir o som e treinar a escrita.',''],
  japao:['日本の歴史','Japão e Brasil','História e relações entre os dois países em japonês falado.',''],
  dictionary:['辞書','Dicionário','Japonês e português brasileiro · Busque também formas conjugadas.','Ex.: 食べました, ねこ ou amizade'],
  kanji:['書き方','Escrita de kanji','Observe o movimento e pratique no seu ritmo.','Digite um kanji ou uma palavra, como 日本語'],
  anki:['暗記','Cartões do Anki','Monte um cartão, confira os campos e envie ao Anki no computador.','']
 };
-const routeHashes=['#japao','#japao-brasil','#escrita'];
+const routeHashes=['#japao','#japao-brasil','#escrita','#kana','#katakana'];
 function fragment(hash){
  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function setPage(name,q=''){
  if(name==='kanji')fragment('#escrita');
- else if(name!=='japao'&&routeHashes.includes(location.hash))fragment('');
+ else if(name!=='japao'&&name!=='kana'&&routeHashes.includes(location.hash))fragment('');
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
- page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');const tool=pages[name];
+ page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');hero.classList.toggle('kanaHero',name==='kana');const tool=pages[name];
  studio.hidden=!tool;$('biblioteca').hidden=!!tool;hero.classList.toggle('compact',!!tool);
  for(const b of nav.children)b.removeAttribute('aria-current');
- $(name).setAttribute('aria-current','page');
- document.querySelector('.search').hidden=name==='anki'||name==='japao';
+ $(name==='kana'?'kanaTab':name).setAttribute('aria-current','page');
+ document.querySelector('.search').hidden=name==='anki'||name==='japao'||name==='kana';
  document.querySelector('.skip').href=tool?'#studio':'#biblioteca';
  document.querySelector('.kicker').textContent=tool?tool[0]:'日本語文法';
  input.value=q;input.placeholder=tool?tool[3]:'Buscar em japonês, português ou rōmaji...';
@@ -390,9 +391,18 @@ async function drawPage(chosen){
   drawPage(ch);
  },lookup,card});
 }
+let lastScript=0;
+function kanaPage(script){
+ setPage('kana');
+ const change=i=>{lastScript=i;fragment(routeHashes[3+i])};
+ change(script);
+ cleanup=mountKana({studio,script,change});
+}
+$('kanaTab').onclick=()=>kanaPage(lastScript);
 function handleRoute(){
  const target=routeHashes.indexOf(location.hash);
- if(target===2)write(lastCharacter);
+ if(target>=3)kanaPage(target-3);
+ else if(target===2)write(lastCharacter);
  else if(target>=0){period=target*7;readJapan()}
 }
 handleRoute();

@@ -13,4 +13,11 @@ KanjiVG © Ulrich Apel e colaboradores. CC BY-SA 3.0.
 https://kanjivg.tagaini.net/
 https://github.com/KanjiVG/kanjivg/tree/9b39713b8901dbd8ac7fc69d27935168e3e44553
 https://creativecommons.org/licenses/by-sa/3.0/
-Adaptação de trajetórias de 188 caracteres do formato SVG para kanji.json, mantendo a ordem original dos traços. As trajetórias derivadas são distribuídas sob CC BY-SA 3.0. Veja CC-BY-SA-3.0.txt.
+Adaptação de trajetórias de 188 caracteres do formato SVG para kanji.json e de 150 sinais para kana.json, mantendo a ordem original dos traços. As trajetórias derivadas são distribuídas sob CC BY-SA 3.0. Veja CC-BY-SA-3.0.txt.
+
+Pronúncia dos kana · FUN Japanese Learning, gravações organizadas por Arsalan Anwari em Kana Sounds.
+https://funjapaneselearning.com/
+https://huggingface.co/datasets/arsalan-anwari/kana-sounds
+https://github.com/arsalan-anwari/kana-trainer/tree/88cbdb0ae60b3bb821d4f0cd4961199990998521/data/audio
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+Seleção de 104 gravações MP3 originais, agrupadas em uma só pasta. A opção de reprodução lenta altera a velocidade apenas no navegador.

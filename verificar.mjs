@@ -91,3 +91,24 @@ for(const [, ...items] of sets)for(const item of items){
 }
 assert(!html.includes('id="brasil"')&&html.includes('id="japao"'));
 console.log({capitulos:chapters.length,frases:count,colecoes:sets.length,kanjis:featured.size});
+
+const kanaData=JSON.parse(read('kana.js').split('const kanaTable=')[1].split(';')[0]);
+const kanaPaths=JSON.parse(read('dados/kana.json'));
+assert(html.includes('id="kanaTab"')&&html.includes("media-src 'self'"));
+assert.equal(kanaData.length,104);
+for(const i of [0,1])assert.equal(new Set(kanaData.map(x=>x[i])).size,104);
+assert.equal(new Set(kanaData.map(x=>x[3])).size,104);
+for(const [i,[h,k,romaji,audio,word,pt]] of kanaData.entries()){
+ assert.equal(h.length,i<71?1:2);
+ assert.equal(k,[...h].map(ch=>String.fromCharCode(ch.charCodeAt(0)+96)).join(''));
+ assert(word.includes(h)||word.includes(k),word);
+ assert(pt&&romaji);
+ assert.match(audio,/^[a-z]+$/);
+ const mp3=readFileSync(new URL('audio/'+audio+'.mp3',root));
+ assert(mp3.length>4000&&(mp3.toString('ascii',0,3)==='ID3'||mp3[0]===255),audio);
+ for(const c of h+k)assert(kanaPaths[c]?.length,c);
+}
+for(const [c,lines] of Object.entries(kanaPaths)){
+ assert(lines.length&&lines.every(d=>/^[Mm][MmLlCcQqSsHhVvZzAaTt0-9.,+\s-]+$/.test(d)),c);
+}
+console.log({formas:kanaData.length*2,audios:kanaData.length,modelosKana:Object.keys(kanaPaths).length});

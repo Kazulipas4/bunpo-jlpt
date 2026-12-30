@@ -4,8 +4,8 @@
 .inkHero h1{font-size:clamp(2.2rem,3.1vw,3.3rem);margin:6px 0}
 .inkHero::before{background-size:auto 185%;background-position:right 46%}
 .inkHero p{max-width:100%;font-size:.98rem}
-#studio[data-page=kanji]{padding:20px 0 36px;--positive:#14725d;--tile:#142f47;--hot:#ff9b72}
-.dark #studio[data-page=kanji]{--positive:#70dbc1;--tile:#0d2032;--hot:#ff996d}
+#studio:is([data-page=kanji],[data-page=kana]){padding:20px 0 36px;--positive:#14725d;--tile:#142f47;--hot:#ff9b72}
+.dark #studio:is([data-page=kanji],[data-page=kana]){--positive:#70dbc1;--tile:#0d2032;--hot:#ff996d}
 .inkShelf,.inkHeading,.inkLinks,.inkPicks,.inkCaption,.inkTools,.inkModes,.inkTransport,.inkFrames,.inkResult{display:flex;align-items:center;gap:10px}
 .inkShelf{gap:16px;border-bottom:1px solid var(--line);padding-bottom:17px}
 .inkSelect,.inkSpeed{appearance:auto;width:auto;margin:0;cursor:pointer;padding:8px 10px;height:40px;border-radius:10px;font-weight:550;font-size:.9rem}
@@ -106,7 +106,7 @@
  .inkFrame{flex-basis:56px}.inkFrame svg{width:44px}
  .inkModel.covered{height:250px;overflow:hidden}
  .inkCover{gap:8px}.inkCover svg{width:26px}
- #studio[data-page=kanji]{padding-top:12px}
+ #studio:is([data-page=kanji],[data-page=kana]){padding-top:12px}
 }
 @media(max-width:510px){
  .inkHeading{padding:10px 0}.inkLinks .inkLink{font-size:0;gap:0;min-width:26px}.inkLink svg{display:block}

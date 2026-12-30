@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; connect-src 'self' http://127.0.0.1:8765 https://raw.githubusercontent.com/KanjiVG/kanjivg/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; connect-src 'self' http://127.0.0.1:8765 https://raw.githubusercontent.com/KanjiVG/kanjivg/">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Aprenda gramática japonesa do JLPT N5 ao N2 com exemplos em japonês, leituras, traduções e análises em português.">
@@ -17,9 +17,11 @@
 <script src="app.js?v=6" defer></script>
 <link rel="stylesheet" href="estudo.css?v=6">
 <script src="japao.js?v=6" defer></script>
-<link rel="stylesheet" href="escrita.css?v=6">
-<script src="escrita.js?v=6" defer></script>
-<script src="estudo.js?v=6" defer></script>
+<link rel="stylesheet" href="escrita.css?v=7">
+<script src="escrita.js?v=7" defer></script>
+<link rel="stylesheet" href="kana.css?v=7">
+<script src="kana.js?v=7" defer></script>
+<script src="estudo.js?v=7" defer></script>
 </head>
 <body>
 <a class="skip" href="#biblioteca">Pular para as estruturas</a>
@@ -27,6 +29,7 @@
 <a class="brand" href="./" aria-label="Bunpō, início"><img src="icon.svg" width="42" height="40" alt="">Bunpō</a>
 <nav aria-label="Seções">
 <button id="library" aria-current="page" data-icon="book">Gramática</button>
+<button id="kanaTab"><span lang="ja" aria-hidden="true">あ</span>Kana</button>
 <button id="dictionary" data-icon="dictionary">Dicionário</button>
 <button id="kanji" data-icon="pen">Escrita</button>
 <button id="japao" data-icon="globe" aria-label="Japão · História e relações com o Brasil">Japão</button>
