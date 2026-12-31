@@ -11,23 +11,25 @@ const kanjiLibrary=(()=>{
  const strokeLabel=n=>n+msg(n===1?' traço':' traços',n===1?' stroke':' strokes',' 画');
  let records,loading;
  function load(){
-  return loading??=fetch('dados/jlpt.json?v=12').then(r=>{
+  return loading??=Promise.all(['dados/jlpt.json?v=12','dados/jlpt-n1.json?v=1'].map(url=>fetch(url).then(r=>{
    if(!r.ok)throw Error('JLPT');
    return r.json();
-  }).then(raw=>{
+  }))).then(parts=>{
+   const raw=Object.assign({},...parts);
    records=Object.entries(raw).map(([c,[level,n,pt,en,zh,on,kun,examples]])=>{
-    const gloss=[pt,en,zh][lang],words=examples.map(v=>[v[0],v[1],v[lang+2]]);
-    const meanings=[pt,en,zh].flatMap(t=>t.split(/[,、]/)).map(key);
+    const preferred=[pt,en,zh][lang],gloss=preferred||en||c;
+    const words=examples.map(v=>[v[0],v[1],v[lang+2]||v[2]||v[3]||v[0]]);
+    const meanings=[pt,en,zh].filter(Boolean).flatMap(t=>t.split(/[,、]/)).map(key);
     const sounds=[...on,...kun].flatMap(s=>[key(s),key(s.split('.')[0])]).filter(Boolean);
-    const terms=examples.flatMap(v=>v.map(key));
-    return {c,level,n,on,kun,words,gloss,meanings,sounds,terms,meaningsRaw:[pt,en,zh],examples};
+    const terms=examples.flatMap(v=>v.filter(x=>typeof x==='string').map(key));
+    return {c,level,n,on,kun,words,gloss,glossFallback:!preferred,meanings,sounds,terms,meaningsRaw:[pt||en, en, zh||en],examples};
    });
    return records;
   }).catch(error=>{loading=null;throw error});
  }
  function matches(text,level=0){
   const raw=text.normalize('NFKC').trim();
-  const code=raw.match(/^(?:jlpt\s*)?n([2-5])(?:\s+|$)/i);
+  const code=raw.match(/^(?:jlpt\s*)?n([1-5])(?:\s+|$)/i);
   const s=raw.slice(code?.[0].length||0).replace(/[。！？?!]/g,'');
   const q=key(s),reading=jpSearch.reading(s),found=[];
   for(const item of records){
@@ -78,7 +80,7 @@ const kanjiLibrary=(()=>{
  }
  function head(item){
   const tag=el('span','badge','N'+item.level);tag.dataset.l=item.level;
-  const title=block('kjTitle',block('kjMeta',tag,el('small','',strokeLabel(item.n))),el('h2','',item.gloss));
+  const title=block('kjTitle',block('kjMeta',tag,el('small','',strokeLabel(item.n))),el('h2','',item.gloss+(item.glossFallback?' · EN':'')));
   const record=inkRecords[item.c];
   if(record)title.append(el('small','',msg('Melhor nota','Best score','最高分')+' · '+record.best+'%'));
   return block('kjHead',jp('div','kjGlyph',item.c),title);
@@ -95,13 +97,13 @@ const kanjiLibrary=(()=>{
   studio.append(controls,counter,content,footer);
   function pickLevel(l){
    state.level=l;state.limit=36;state.selected='';
-   if(/^\s*(?:jlpt\s*)?n[2-5](?:\s|$)/i.test(input.value)){
-    input.value=input.value.replace(/^\s*(?:jlpt\s*)?n[2-5]\s*/i,'');
+   if(/^\s*(?:jlpt\s*)?n[1-5](?:\s|$)/i.test(input.value)){
+    input.value=input.value.replace(/^\s*(?:jlpt\s*)?n[1-5]\s*/i,'');
     input.dispatchEvent(new Event('input'));return;
    }
    refresh();
   }
-  for(const n of [0,5,4,3,2]){
+  for(const n of [0,5,4,3,2,1]){
    const b=button(n?'N'+n:L10n('Todos'),()=>pickLevel(n),'chip');
    b.dataset.l=String(n);
    if(n)b.prepend(el('span','dot'));
@@ -187,7 +189,7 @@ const kanjiLibrary=(()=>{
   const change=e=>{
    if(e?.isComposing)return;
    state.text=input.value;
-   if(/^\s*(?:jlpt\s*)?n[2-5](?:\s|$)/i.test(state.text))state.level=0;
+   if(/^\s*(?:jlpt\s*)?n[1-5](?:\s|$)/i.test(state.text))state.level=0;
    refresh(true);
   };
   input.addEventListener('input',change);

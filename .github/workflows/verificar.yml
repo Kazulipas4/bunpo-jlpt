@@ -26,3 +26,4 @@ jobs:
       - run: node anki-vault.test.cjs
 
       - run: node progresso.test.cjs
+      - run: node escrita-busca.test.cjs

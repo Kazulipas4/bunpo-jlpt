@@ -46,7 +46,7 @@ function checkStroke(points,line){
  if(sum/25>8||max>16)return L10n('Ajuste a curva ou a posição. Tente seguir o modelo.');
  return Math.max(1,Math.round(100-sum/25*4-Math.abs(1-len/total)*14));
 }
-function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,embedded}){
+function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,embedded,sequence}){
  const {button,el,jp,toast}=window.bunpo;
  const box=(cls,...nodes)=>{const x=el('div',cls);x.append(...nodes);return x};
  const signs={
@@ -80,7 +80,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
  const found=colecoes.findIndex(group=>group.slice(1).some(x=>x[0]===c));
  if(found>=0)inkPrefs.pack=found;
  const pack=colecoes[inkPrefs.pack],series=pack.slice(1).map(x=>x[0]);
- const pool=chars.length>1?chars:series;
+ const pool=sequence?.length?sequence:chars.length>1?chars:series;
  const current=pool.indexOf(c);
  next=()=>choose(pool[(current+1)%pool.length]);
  const random=()=>{const others=pool.filter(x=>x!==c);choose(others[Math.floor(Math.random()*others.length)])};
@@ -102,7 +102,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
  const stats=el('span','inkStats');
  statsUpdate=()=>{
   const record=inkRecords[c];
-  stats.textContent=(N?N+L10n(' traço')+(N>1&&uiLang!=='zh'?'s':''):L10n('Sem modelo'))+(record?L10n('   ·   Melhor marca ')+record.best+'%':'')+'   ·   '+series.filter(x=>inkRecords[x]).length+'/'+series.length+L10n(' na coleção');
+  stats.textContent=(N?N+L10n(' traço')+(N>1&&uiLang!=='zh'?'s':''):L10n('Sem modelo'))+(record?L10n('   ·   Melhor marca ')+record.best+'%':'')+ (sequence?'':'   ·   '+series.filter(x=>inkRecords[x]).length+'/'+series.length+L10n(' na coleção'));
  }
  const openDict=button(L10n('Dicionário'),()=>lookup(word?.[0]||c),'inkLink','dictionary');
  const anki=button('Anki',()=>card(word?[...word,'','',L10n('Escrita · ')+c]:[c]),'inkLink','anki');
@@ -113,7 +113,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
   for(const [i,b] of pickButtons.entries())if(i<chars.length)b.classList.add('fromPhrase');
   if(pickButtons[chars.length])picks.insertBefore(el('span','inkSubset',pack[0]),pickButtons[chars.length]);
  }
- studio.append(shelf);
+ if(!sequence)studio.append(shelf);
  if(isUnknown)studio.append(el('p','muted',L10n('Digite um kanji para buscar. Enquanto isso, pratique com o exemplo abaixo.')));
  studio.append(heading);statsUpdate();
  if(word&&chars.length>1)studio.append(el('p','inkContext',L10n('Exemplo de leitura do kanji. A pronúncia pode mudar na frase.')));
