@@ -22,29 +22,27 @@ try{
  id=(await request('/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']}}}})).sessionId;
  for(const [width,lang] of [[390,'pt'],[1366,'en'],[340,'zh']]){
   await call('/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height:844,mobile:width<600,deviceScaleFactor:1}});
-  await call('/url',{url:'http://127.0.0.1:8732/?lang='+lang+'#escuta'});
-  await until('return document.querySelectorAll(".lsItem").length===8');
-  assert.equal(await run('return document.documentElement.scrollWidth<=innerWidth'),true,'overflow '+width);
-  for(let i=0;i<8;i++){
-   await run('document.querySelectorAll(".lsItem")[arguments[0]].click()',i);
-   await until('return document.querySelector("audio").duration>5');
-   if(i===0){
-    await run('document.querySelector(".lsChip").click();document.querySelector(".lsBody details").open=true;document.querySelector(".lsPlay").click()');
-    await until('const a=document.querySelector("audio");return a.playbackRate===0.75&&a.currentTime>0.35&&!a.paused');
-    await until('const a=document.querySelector("audio");return a.paused&&a.currentTime<2.3');
-   }
-   await run('const b=document.querySelector(".lsAnswer");b.click();b.click()');
-   assert.equal(await run('return document.querySelectorAll(".lsAnswer:disabled").length'),3);
-  }
+  await call('/url',{url:'http://127.0.0.1:8732/?lang='+lang+'#kana'});
+  await until('return document.querySelector(".kaTests .primary")');
+  assert.equal(await run('return document.querySelector("#listen,script[src*=escuta]")'),null);
+  await run('document.querySelector(".kaTests .primary").click()');
+  await until('return document.querySelectorAll(".kaOption").length===4');
+  await run('const b=document.querySelector(".kaOption");b.click();b.click()');
+  assert.equal(await run('return document.querySelectorAll(".kaOption:disabled").length'),4);
   await run('document.querySelector("#progress").click()');
   await until('return document.querySelector(".acMetrics strong")');
-  assert.equal(await run('return document.querySelector(".acMetrics strong").textContent'),String(8*(['pt','en','zh'].indexOf(lang)+1)));
-  await run('document.querySelectorAll(".acTab")[2].click()');
-  assert.equal(await run('return document.querySelectorAll(".acDay").length'),90);
-  assert.equal(await run('return document.documentElement.scrollWidth<=innerWidth'),true,'progress overflow '+width);
+  const expected=['pt','en','zh'].indexOf(lang)+1;
+  assert.equal(await run('return document.querySelector(".acMetrics strong").textContent'),String(expected));
+  assert.equal(await run('return document.querySelectorAll(".activity .pmAction").length'),0);
+  for(const [index,days] of [7,30,90].entries()){
+   await run('document.querySelectorAll(".acTab")[arguments[0]].click()',index);
+   assert.equal(await run('return document.querySelectorAll(".acDay").length'),days);
+   assert.equal(await run('return document.documentElement.scrollWidth<=innerWidth'),true,'progress overflow '+width);
+  }
   await call('/refresh',{});
-  await until('return Number(document.querySelector(".acMetrics strong")?.textContent)>=8');
-  console.log(lang,width,'px · reprodução, revisão, respostas, histórico e largura OK');
+  await until('return document.querySelector(".acMetrics strong")');
+  assert.equal(await run('return document.querySelector(".acMetrics strong").textContent'),String(expected));
+  console.log(lang,width,'px · navegação, kana, estatísticas e histórico OK');
  }
 }finally{
  if(id)await request('/session/'+id,undefined,'DELETE').catch(()=>{});

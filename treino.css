@@ -1,7 +1,7 @@
-.activity,.acBody,.acBars,.listenStack,.lsBody,.lsGuide,.lsChoices,.lsText{display:grid;gap:1rem;min-width:0}
-.acHead,.acTabs,.lsRow,.lsBottom{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
-.acTabs,.lsRow{gap:.3rem;justify-content:flex-start}
-.acTab,.lsChip{min-height:40px;padding:.45rem .8rem;border-radius:.7rem;font-weight:650;font-size:.88rem}
+.activity,.acBody,.acBars{display:grid;gap:1rem;min-width:0}
+.acHead,.acTabs{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+.acTabs{gap:.3rem;justify-content:flex-start}
+.acTab{min-height:40px;padding:.45rem .8rem;border-radius:.7rem;font-weight:650;font-size:.88rem}
 .acTab[aria-pressed=true]{color:var(--pm-surface);background:var(--pm-accent)}
 .acMetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem}
 .acMetrics div{padding:.95rem;background:var(--pm-soft);border-radius:.9rem;display:grid;align-content:start;gap:.2rem}
@@ -17,33 +17,5 @@
 .acBar progress::-webkit-progress-bar{background:var(--pm-soft)}
 .acBar progress::-webkit-progress-value{background:var(--pm-accent);border-radius:10px}
 .acFocus{color:var(--pm-accent);font-weight:700}
-.listenStack{grid-template-columns:minmax(0,1fr) minmax(240px,30%);align-items:start;color:var(--ink)}
-.lsBody,.lsGuide{padding:clamp(1rem,2.2vw,2rem);border:1px solid var(--line);background:var(--paper);border-radius:1.3rem}
-.lsHero{background:radial-gradient(ellipse at 100% 0,#34626d,transparent 65%),#132d46;color:#fff;padding:clamp(1rem,2.6vw,1.7rem);border-radius:1rem;display:grid;gap:.85rem;min-width:0}
-.listenStack h2,.listenStack p,.listenStack h3{margin:0}
-.lsHero h2{font-family:inherit;letter-spacing:-.02em;font-size:clamp(1.4rem,2.5vw,1.9rem);color:inherit}
-.lsMeta{font-size:.77rem;letter-spacing:.1em;color:#bce9dd;font-weight:700;text-transform:uppercase}
-.lsHero audio{width:100%;min-width:0;height:48px}
-.lsChip{background:#ffffff14;color:#fff;border:1px solid #ffffff4d}
-.lsChip[aria-pressed=true]{background:#bce9dd;color:#102d43}
-.lsQuestion{font-size:1.12rem;line-height:1.45}
-.lsChoices{gap:.6rem}
-.lsAnswer,.lsItem,.lsLine{display:flex;gap:.85rem;align-items:center;padding:.85rem 1rem;border-radius:.85rem;border:1px solid var(--line);text-align:left;line-height:1.45;min-width:0;overflow-wrap:anywhere}
-.lsItem{padding:.7rem .75rem;font-size:.94rem}
-.lsItem small,.lsAnswer b,.lsLine b{font-weight:700;color:var(--muted);flex-shrink:0}
-.lsItem[aria-current=true],.lsItem:hover,.lsAnswer:enabled:hover{border-color:var(--primary);background:var(--tint)}
-.lsItem[aria-current=true] small{color:var(--primary)}
-.lsAnswer:disabled{cursor:default;opacity:.8}
-.lsAnswer.hit,.lsAnswer.miss{opacity:1;border-color:currentColor;font-weight:650}
-.listenStack .hit{color:#116b52}.listenStack .miss{color:#a62c24}.dark .listenStack .hit{color:#7ce0bc}.dark .listenStack .miss{color:#ffb7a8}
-.lsNote,.lsText span,.lsHelp{font-size:.9rem;color:var(--muted);line-height:1.6}
-.lsText{gap:.6rem;margin-top:1rem}.lsText p{font:500 1.1rem/1.65 var(--jp)}
-.lsLine{background:var(--tint)}
-.lsLine button{font-weight:700;min-width:44px;min-height:44px;border-radius:1rem;background:var(--paper);color:var(--primary)}
-.lsBody summary{font-weight:650;padding:.75rem 0;cursor:pointer}
-.lsBody details{border-top:1px solid var(--line)}
-.lsResult{display:grid;gap:.45rem;line-height:1.6}.lsResult:empty{display:none}
-@media(max-width:900px){.listenStack{grid-template-columns:minmax(0,1fr)}.acGrid:not(.acGrid7){grid-template-columns:repeat(10,minmax(0,1fr))}}
-@media(max-width:600px){.acGrid:not(.acGrid7){grid-template-columns:repeat(6,minmax(0,1fr))}.acMetrics{grid-template-columns:1fr 1fr}.acBar{grid-template-columns:1fr auto;gap:.2rem}.acBar progress{grid-area:2/1/3/3}.acDay{min-height:38px}.lsLine{gap:.5rem;padding:.6rem}.lsBody{padding:.85rem}.lsChip{padding:.4rem .6rem}.lsGuide{gap:.55rem}}
-.lsBody{scroll-margin-top:1rem}.lsRow .lsChip{display:inline-flex}.listenStack .lsItem,.listenStack .lsAnswer{justify-content:flex-start}.lsGuide .lsItem[aria-current=true]{box-shadow:inset 4px 0 var(--primary)}
-@media(max-width:1100px){.lsBody{scroll-margin-top:120px}}
+@media(max-width:900px){.acGrid:not(.acGrid7){grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media(max-width:600px){.acGrid:not(.acGrid7){grid-template-columns:repeat(6,minmax(0,1fr))}.acMetrics{grid-template-columns:1fr 1fr}.acBar{grid-template-columns:1fr auto;gap:.2rem}.acBar progress{grid-area:2/1/3/3}.acDay{min-height:38px}}

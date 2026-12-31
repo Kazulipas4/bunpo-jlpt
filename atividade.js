@@ -22,7 +22,7 @@
   return log;
  }
  function record(type,correct,now=new Date()){
-  if(!types.includes(type)||typeof correct!=='boolean')return;
+  if(type==='listen'||!types.includes(type)||typeof correct!=='boolean')return;
   const data=history(now),bucket=data[day(now)]??={},pair=bucket[type]??=[0,0];
   if(pair[1]>=100000)return;
   pair[0]+=Number(correct);pair[1]++;
@@ -46,7 +46,7 @@
  function panel(){
   const {el,button}=window.bunpo,t=labels;
   const box=el('section','pmMap activity'),head=el('div','acHead'),tabs=el('div','acTabs'),body=el('div','acBody');
-  const names={g:t('Gramática','Grammar','语法'),k:'Kanji',w:t('Vocabulário','Vocabulary','词汇'),r:t('Leitura','Reading','读音'),kana:'Kana',ear:t('Escuta de kana','Kana listening','假名听力'),listen:t('Diálogos','Dialogues','对话')};
+  const names={g:t('Gramática','Grammar','语法'),k:'Kanji',w:t('Vocabulário','Vocabulary','词汇'),r:t('Leitura','Reading','读音'),kana:'Kana',ear:t('Escuta de kana','Kana listening','假名听力'),listen:t('Diálogos anteriores','Past dialogues','以往对话')};
   let span=7;
   for(const n of [7,30,90]){
    const b=button(n+t(' dias',' days',' 天'),()=>{span=n;draw()},'acTab');tabs.append(b);
@@ -79,10 +79,9 @@
     line.append(el('span','',names[type]),meter,el('b','',hits+'/'+total+' · '+pct(hits,total)));bars.append(line);
    }
    if(r.total)body.append(el('b','',t('Acertos por habilidade','Accuracy by skill','各项正确率')),bars);
-   const focus=groups.find(([,v])=>v[1]>=5&&v[0]<v[1]);
+   const focus=groups.find(([type,v])=>type!=='listen'&&v[1]>=5&&v[0]<v[1]);
    if(focus)body.append(el('p','acFocus',t('Para revisar','Review next','建议复习')+' · '+names[focus[0]]+' · '+(focus[1][1]-focus[1][0])+t(' erros',' missed',' 题错题')));
-   body.append(el('p','pmHint',t('Inclui novas respostas de prática, kana, escuta e competição neste navegador. Toque em um dia para ver os acertos.','Counts new practice, kana, listening and duel answers in this browser. Select a day for details.','记录本浏览器中新增的练习、假名、听力和对战答题。点击日期查看详情。')),
-    button(t('Treinar escuta','Practice listening','练习听力'),()=>document.getElementById('listen').click(),'pmAction'));
+   body.append(el('p','pmHint',t('Respostas de prática, kana e competição neste navegador. Toque em um dia para ver os acertos.','Practice, kana and duel answers in this browser. Select a day for details.','本浏览器中的练习、假名和对战答题记录。点击日期查看详情。')));
   }
   draw();return {box,draw};
  }
