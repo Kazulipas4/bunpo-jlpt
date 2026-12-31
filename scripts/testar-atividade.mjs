@@ -17,8 +17,20 @@ const until=async script=>{
  for(let i=0;i<60;i++){if(await run(script))return;await sleep(125)}
  throw Error(script+' failed. '+await run('return document.body.innerText.slice(0,550)'));
 };
+async function waitForDriver(){
+ for(let i=0;i<100;i++){
+  if(driver.exitCode!==null)throw Error('ChromeDriver exited with code '+driver.exitCode);
+  try{
+   if((await request('/status',undefined,'GET')).ready)return;
+  }catch(error){
+   if(error.cause?.code!=='ECONNREFUSED')throw error;
+  }
+  await sleep(200);
+ }
+ throw Error('ChromeDriver was not ready within 20 seconds');
+}
 try{
- await sleep(1200);
+ await waitForDriver();
  id=(await request('/session',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new','--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']}}}})).sessionId;
  for(const [width,lang] of [[390,'pt'],[1366,'en'],[340,'zh']]){
   await call('/goog/cdp/execute',{cmd:'Emulation.setDeviceMetricsOverride',params:{width,height:844,mobile:width<600,deviceScaleFactor:1}});
