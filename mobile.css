@@ -68,3 +68,8 @@
  .bar .brand img{width:22px;height:25px}
  .bar #mode,.bar #progress,.bar #account{width:32px}
 }
+@media(max-width:480px){
+ .bar.mobileReady nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .bar.mobileReady nav button{grid-column:span 2}
+ .bar.mobileReady nav :is(#duelo,#practice,#ankiTab,#saved){grid-column:span 3}
+}
