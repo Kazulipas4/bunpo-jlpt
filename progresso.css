@@ -69,3 +69,5 @@
 .pmLevel{position:relative}
 .pmStep{display:grid;place-items:center;justify-self:start;border-radius:50%;width:1.7rem;height:1.7rem;background:var(--pm-soft);color:var(--pm-accent);font-size:.68rem;font-weight:800}
 @media(min-width:481px){.pmLevel:not(:last-child)::after{content:'›';position:absolute;right:-.6rem;top:40%;z-index:1;color:var(--pm-accent);background:var(--pm-surface);border:1px solid var(--pm-line);border-radius:50%;width:1.15rem;height:1.15rem;text-align:center;line-height:1rem}}
+
+.pmResults .pmEmpty{grid-column:1/-1;display:grid;gap:.7rem;padding:1rem;border:1px dashed var(--pm-line);border-radius:.9rem;background:var(--pm-soft)}
