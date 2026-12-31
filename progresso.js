@@ -127,6 +127,15 @@
     const q=query.trim().toLowerCase();
     const found=items.filter(x=>(!level||x.level===level)&&(filter==='all'||(filter==='done'?x.done:!x.done))&&(!q||(x.label+' '+x.sub).toLowerCase().includes(q)));
     count.textContent=found.length+' '+t('itens encontrados','items found','项结果');
+    if(!found.length){
+     const empty=make('div','pmEmpty');
+     const noRecords=selected==='writing'&&!Object.keys(s.ink).length;
+     empty.append(make('p','pmHint',noRecords
+      ?t('Nenhuma escrita registrada ainda. Abra o treino e pratique um caractere para ver sua marca aqui.','No writing results yet. Open practice and write a character to record a score.','暂无书写记录。打开练习并书写一个字符以记录成绩。')
+      :t('Nenhum conteúdo corresponde a esta seleção. Experimente limpar os filtros.','No items match this selection. Try clearing the filters.','没有符合筛选条件的内容。请尝试清除筛选。')));
+     if(!noRecords)empty.append(click(t('Limpar filtros','Clear filters','清除筛选'),()=>{level='';filter='all';query='';limit=36;draw()},'pmAction'));
+     results.append(empty);return;
+    }
     for(const item of found.slice(0,limit)){
      const b=click('',item.action,'pmResult');b.append(make('strong','',item.label),make('span','',item.sub),make('small',item.done?'pmDone':'',item.done?t('Praticado','Studied','已练习'):t('Pendente','Pending','待学习')));results.append(b);
     }

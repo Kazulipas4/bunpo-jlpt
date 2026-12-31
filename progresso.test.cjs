@@ -10,7 +10,7 @@ assert.equal(percent(1,4),25);
 assert.equal(percent(500,100),100);
 assert.equal(percent(-1,10),0);
 class Element{
- constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.style={setProperty(){}};this.isConnected=true;this.listeners={};this.textContent=''}
+ constructor(tag){this.tag=tag;this.className='';this.children=[];this.attrs={};this.style={setProperty(){}};this.isConnected=true;this.listeners={};this.textContent=''}
  append(...els){this.children.push(...els)}
  replaceChildren(...els){this.children=els}
  setAttribute(k,v){this.attrs[k]=v}
@@ -41,7 +41,10 @@ const controls=detail.children[2],search=controls.children[0],filter=controls.ch
 filter.value='new';filter.onchange();
 assert.equal(detail.children[4].children.length,1);
 search.value='missing';search.oninput();
-assert.equal(detail.children[4].children.length,0);
+assert.equal(detail.children[4].children.length,1);
+assert.equal(detail.children[4].children[0].className,'pmEmpty');
+detail.children[4].children[0].children[1].onclick();
+assert.equal(detail.children[2].children[1].value,'all');
 stop();assert.equal(Object.keys(events).length,0);
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 for(const file of ['progresso.js','progresso.css','estudo.js','kana.js']){
