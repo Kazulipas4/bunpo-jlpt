@@ -81,3 +81,16 @@ Os dados foram normalizados para hiragana, filtrados para posições numéricas 
 Marca Bunpō · adaptação do emblema pontifício da bandeira do Vaticano, flag-icons.
 https://github.com/lipis/flag-icons
 Licença MIT em dados/LICENCA-ICONE-VATICANO.txt.
+
+Catálogo de escrita N1
+
+Classificação de referência JLPT e leituras adaptadas de kanji-data, David Gouveia, a partir de KANJIDIC e das listas de Jonathan Waller.
+https://github.com/davidluzgouveia/kanji-data/tree/00fd7079c3890f430759536f91aa5e854ec0ca4f
+https://www.tanos.co.uk/jlpt/
+KANJIDIC © Electronic Dictionary Research and Development Group, CC BY-SA 4.0. Classificações de níveis são referências comunitárias.
+https://www.edrdg.org/edrdg/licence.html
+https://creativecommons.org/licenses/by-sa/4.0/
+As glosas e palavras em português foram selecionadas do dicionário local jp-*.bin, adaptação do JMdict português sob GPLv3, descrito acima. Quando não há glosa portuguesa isolada, o catálogo identifica a glosa inglesa com EN.
+Traços N1 © Ulrich Apel e colaboradores, KanjiVG, CC BY-SA 3.0. Foram extraídos somente os caminhos dos traços e divididos em quatro arquivos.
+https://github.com/KanjiVG/kanjivg/tree/9b39713b8901dbd8ac7fc69d27935168e3e44553/kanji
+https://creativecommons.org/licenses/by-sa/3.0/
