@@ -92,3 +92,48 @@
 .duPlayer .duAvatar{width:64px;height:64px}
 .lvPlayer .duAvatar{width:40px;height:40px}
 @media(max-width:520px){.duPlayer .duAvatar{width:54px;height:54px}.lvPlayer .duAvatar{width:30px;height:30px}}
+
+/* Round history, match feedback and post-match insights. */
+.duArena{
+ position:relative;isolation:isolate;
+ background:linear-gradient(155deg,color-mix(in srgb,var(--primary) 5%,var(--paper)),var(--paper) 32%);
+}
+.duTrack{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0 10px}
+.duTick{
+ display:grid;place-items:center;flex:0 1 32px;height:32px;border:1px solid var(--line);
+ border-radius:9px;color:var(--muted);background:var(--tint);
+ font-size:.78rem;font-weight:750;font-variant-numeric:tabular-nums;
+}
+.duTick.current{
+ color:var(--primary);border-color:var(--primary);
+ background:color-mix(in srgb,var(--primary) 11%,var(--paper));
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 13%,transparent);
+}
+.duTick.correct{color:var(--win);border-color:var(--win);background:color-mix(in srgb,var(--win) 12%,var(--paper))}
+.duTick.incorrect{color:var(--loss);border-color:var(--loss);background:color-mix(in srgb,var(--loss) 9%,var(--paper))}
+.duStreak,.duLead{
+ display:table;margin:10px auto;padding:5px 12px;border-radius:999px;
+ font-size:.82rem;font-weight:700;line-height:1.4;
+}
+.duStreak{color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--paper));border:1px solid color-mix(in srgb,var(--primary) 28%,var(--line))}
+.duLead{color:var(--muted);background:var(--tint)}
+.duFeedback .duStreak{display:inline-block;margin:6px}
+.duArena .duChoice{transition:transform .15s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease}
+.duArena .duChoice:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 5px 14px color-mix(in srgb,var(--primary) 12%,transparent)}
+.duArena .duChoice:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.duRecap{display:grid;gap:10px;text-align:left;margin:24px 0}
+.duRecap h3{margin:0;font-size:1.1rem}
+.duRecapSide{
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;
+ padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--tint);
+}
+.duRecapSide b{overflow-wrap:anywhere}
+.duRecapSide strong{color:var(--primary);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.duAccuracy{grid-column:1/-1;width:100%;height:8px;accent-color:var(--primary);border:0;border-radius:8px;overflow:hidden}
+.duAccuracy::-webkit-progress-bar{background:var(--line)}
+.duAccuracy::-webkit-progress-value{background:var(--primary)}
+.duRecapSide small{grid-column:1/-1;color:var(--muted)}
+.duCategories{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.duCategories span{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 9px;font-size:.79rem}
+@media(max-width:520px){.duTrack{gap:5px}.duTick{flex-basis:25px;height:25px;border-radius:7px;font-size:.71rem}.duRecapSide{padding:10px}}
+@media(prefers-reduced-motion:reduce){.duArena .duChoice{transition:none}.duArena .duChoice:not(:disabled):hover{transform:none}}

@@ -128,7 +128,7 @@ const liveRoom=(()=>{
  return {make,parse,channel,validPhoto};
 })();
 
-function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName,initialPhoto,photoChoice,avatar,engine,studio,topics,questions,review,setRound,scorePanel}){
+function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName,initialPhoto,photoChoice,avatar,engine,studio,topics,questions,review,setRound,scorePanel,roundTrack,recap}){
  const c=liveRoom.parse(link),seconds=c.seconds,now=()=>performance.now();
  let stop=false,pipe,peer='',lastSeen=0,phase='wait',deadline=0,index=0,answer=-1,rival=-1;
  let a='',b='',rounds=[],view='',interval,pulse,clock,meter,feedback,grid,score,begin,net='pending';
@@ -246,7 +246,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   const key=phase+index;
   if(view!==key){
    view=key;clock=null;
-   const card=row('duCard duCenter lvCard');
+   const card=row('duCard duCenter lvCard duArena');
    if(phase==='wait'){
     card.append(h(peer?t('Tudo pronto!','Ready!','准备就绪！'):host?t('Convide seu oponente','Invite your opponent','邀请对手'):t('Entrando na sala','Joining room','正在加入房间')),scorePanel(0,0,title,names,photos),status);
     if(host){
@@ -259,7 +259,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
     clock=el('strong','lvCount','3');card.append(h(t('Prepare-se!','Get ready!','准备！')),clock,hint(title));
    }else if(phase==='done'){
     const x=engine.points(rounds,a),y=engine.points(rounds,b);
-    card.append(h(x===y?t('Empate!','Draw!','平局！'):(x>y?names[0]:names[1])+t(' venceu!',' wins!','获胜！')),scorePanel(x,y,title,names,photos),review(a,b),back());
+    card.append(h(x===y?t('Empate!','Draw!','平局！'):(x>y?names[0]:names[1])+t(' venceu!',' wins!','获胜！')),scorePanel(x,y,title,names,photos),recap(rounds,a,b,names),review(a,b),back());
     clearInterval(interval);
     if(!host){clearInterval(pulse);pipe.close()}
     else{setTimeout(()=>{if(!stop)close()},15000)}
@@ -273,7 +273,8 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
     meter.setAttribute('aria-label',t('Tempo restante','Time left','剩余时间'));
     clock=el('b','lvClock',revealed?'✓':seconds+' s');
     const prompt=el('div','duPrompt '+kind,q.prompt);prompt.lang='ja';
-    card.append(score,row('duHead',el('span','','N'+c.level+' · '+topics[kind]),clock),meter,h(questions[kind]),prompt);
+    const lead=x===y?t('Placar empatado','Scores tied','比分持平'):(x>y?names[0]:names[1])+t(' na frente',' in the lead','领先');
+    card.append(score,el('div','duLead',lead),roundTrack(rounds,index+Number(revealed),mine===0?a:b),row('duHead',el('span','','N'+c.level+' · '+topics[kind]),clock),meter,h(questions[kind]),prompt);
     if(q.context)card.append(el('p','duContext',q.context));
     grid=row('duGrid');
     choices.forEach((choice,j)=>{
@@ -293,6 +294,8 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
      const pick=+(host?a:b)[index];
      const result=pick===4?t('Tempo esgotado','Time’s up','时间到'):pick===right?t('Acertou!','Correct!','正确！'):t('Resposta incorreta','Incorrect','答错了');
      feedback.textContent=[result,q.extra?.[t(0,1,2)]||q.detail].filter(Boolean).join(' · ');
+      const streak=engine.performance(rounds,mine===0?a:b).streak;
+      if(streak>=2)feedback.append(el('span','duStreak','✦ '+streak+' '+t('acertos seguidos','in a row','连胜')));
     }
    }
    display(card);if(phase!=='wait')card.scrollIntoView({block:'start'});
