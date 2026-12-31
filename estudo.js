@@ -59,7 +59,7 @@ function setPage(name,q=''){
  function refresh(){document.querySelector('kbd').hidden=!!input.value;$('erase').hidden=!input.value}
  input.oninput=e=>{
   refresh();if(e?.isComposing||page==='kanjis')return;
-  if(page==='kanji'){writeSelection='';writeLimit=36}
+  if(page==='kanji'){writeSelection='';writeLimit=36;if(/^(?:jlpt\s*)?n[1-5](?:\s|$)/i.test(input.value.trim()))writeLevel=0}
   context=null;showCount=18;clearTimeout(delay);serial++;
   delay=setTimeout(()=>{if(page==='dictionary')search();if(page==='kanji')drawPage()},200);
  };
@@ -622,7 +622,10 @@ async function drawPage(chosen='',focusBoard=false){
  const code=text.match(/^(?:jlpt\s*)?n([1-5])(?:\s+|$)/i);
  for(const level of [0,5,4,3,2,1]){
   const b=btn(level?'N'+level:L10n('Todos'),()=>{
-   if(code)input.value=input.value.replace(/^(?:jlpt\s*)?n[1-5]\s*/i,'');
+   if(code){
+    input.value=input.value.replace(/^(?:jlpt\s*)?n[1-5]\s*/i,'');
+    document.querySelector('kbd').hidden=!!input.value;$('erase').hidden=!input.value;
+   }
    writeLevel=level;writeSelection='';writeLimit=36;drawPage();
   },'chip');
   b.setAttribute('aria-pressed',String((code?Number(code[1]):writeLevel)===level));levels.append(b);
@@ -691,7 +694,7 @@ $('progress').onclick=()=>setPage('progress');
  else if(location.hash==='#saved')setPage('saved');
  else if(target===5)card([]);
  else if(target>=3)kanaPage(target-3);
- else if(target===2)write(lastCharacter);
+ else if(target===2)write('');
  else if(target>=0){period=target*7;readJapan()}
 }
 initProfiles(()=>{
