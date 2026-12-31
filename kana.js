@@ -108,7 +108,7 @@ const kanaTable=[
 ];
 
 for(const row of kanaTable)row[5]=L10n(row[5]);
-function mountKana({studio,script,change}){
+function mountKana({studio,script,change,initial=null}){
  const {el,jp,button,toast}=window.bunpo;
  const group=(cls,...children)=>{const node=el('div',cls);node.append(...children);return node};
  const names=[L10n('Hiragana'),L10n('Katakana')],categories=[L10n('Básicos'),L10n('Com sinais'),L10n('Combinações')];
@@ -129,7 +129,7 @@ function mountKana({studio,script,change}){
   'ぢ':L10n('Na pronúncia padrão, ぢ soa como じ. Digite di no teclado japonês.'),
   'づ':L10n('Na pronúncia padrão, づ soa como ず. Digite du no teclado japonês.')
  };
- let category=0,entry=kanaTable[0],stopBoard=()=>{},revision=0,models,showLatin=true;
+ let category=Math.max(0,ranges.findIndex(pool=>pool.includes(initial))),entry=initial||kanaTable[0],stopBoard=()=>{},revision=0,models,showLatin=true;
  const sound=new Audio();
  let playing=0;
  function silence(){playing++;sound.pause()}

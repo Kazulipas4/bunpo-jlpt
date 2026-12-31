@@ -21,6 +21,7 @@ const hero=document.querySelector('.hero'),nav=document.querySelector('nav');
 const tr=(pt,en,zh)=>uiLang==='pt'?pt:bilingual(en,zh);
 $('duelLabel').textContent=tr('Competição','Duel','对战');
 const pages={
+ progress:['学習地図',tr('Meu progresso','My progress','我的进度'),tr('Mapa interativo de estudos','Interactive study map','互动学习地图'),''],
  duelo:['対決',tr('Duelo de japonês','Japanese duel','日语对战'),tr('Duas pessoas, as mesmas perguntas. Quem acertar mais vence.','Two players, the same questions. The player with more correct answers wins.','两人回答相同的问题，答对更多者获胜。'),''],
  kanjis:kanjiLibrary.page,
  kana:['仮名',L10n('Hiragana e katakana'),L10n('Toque em um kana para ouvir o som e treinar a escrita.'),''],
@@ -36,22 +37,25 @@ function fragment(hash){
 function setPage(name,q=''){
  if(name==='duelo')fragment(q||'#duelo');
  else if(name==='dictionary'||name==='saved'||name==='kanjis')fragment('#'+name);
+ else if(name==='progress')fragment('#progresso');
  else if(name==='anki')fragment('#anki');
  else if(name==='kanji')fragment('#escrita');
- else if(name!=='japao'&&name!=='kana'&&(location.hash.startsWith('#duelo')||routeHashes.includes(location.hash)||['#saved','#dictionary','#kanjis'].includes(location.hash)))fragment('');
+ else if(name!=='japao'&&name!=='kana'&&(location.hash.startsWith('#duelo')||routeHashes.includes(location.hash)||['#saved','#dictionary','#kanjis','#progresso'].includes(location.hash)))fragment('');
  cleanup();cleanup=()=>{};clearTimeout(delay);serial++;
  if(dialog.open)dialog.close();
  page=name;studio.replaceChildren();studio.dataset.page=name;hero.classList.toggle('inkHero',name==='kanji');hero.classList.toggle('kanaHero',name==='kana');hero.classList.toggle('ankiHero',name==='anki');const tool=pages[name];
  studio.hidden=!tool;$('biblioteca').hidden=!!tool;hero.classList.toggle('compact',!!tool);
  for(const b of nav.children)b.removeAttribute('aria-current');
+ $('progress').removeAttribute('aria-current');
  $(name==='kana'||name==='anki'?name+'Tab':name).setAttribute('aria-current','page');
- document.querySelector('.search').hidden=name==='duelo'||name==='anki'||name==='japao'||name==='kana';
+ document.querySelector('.search').hidden=name==='duelo'||name==='anki'||name==='japao'||name==='kana'||name==='progress';
  document.querySelector('.skip').href=tool?'#studio':'#biblioteca';
  document.querySelector('.kicker').textContent=tool?tool[0]:'日本語文法';
  input.value=name==='duelo'?'':q;input.placeholder=tool?tool[3]:L10n('Buscar em japonês, português ou rōmaji...');
  input.setAttribute('aria-label',input.placeholder);input.maxLength=100;
  if(!tool){section(name==='saved');input.oninput=originalInput;$('erase').onclick=originalErase;return}
  $('title').textContent=tool[1];$('intro').textContent=tool[2];
+ if(name==='progress'){cleanup=window.mountProgress(studio);window.scrollTo(0,0);return}
  function refresh(){document.querySelector('kbd').hidden=!!input.value;$('erase').hidden=!input.value}
  input.oninput=e=>{
   refresh();if(e?.isComposing||page==='kanjis')return;
@@ -564,7 +568,8 @@ async function strokes(c){
  if(!paths.length||paths.length>80||paths.some(d=>d.length>4000||!/^[mMlLcCqQsShHvVzZaAtT0-9.,+\s-]+$/.test(d)))throw Error(L10n('Dados indisponíveis'));
  return localPaths[c]=paths;
 }
-function write(text,line=null){writingLine=line;setPage('kanji',text);drawPage()}
+window.bunpo.write=write;
+ function write(text,line=null){writingLine=line;setPage('kanji',text);drawPage()}
 async function drawPage(chosen){
  cleanup();cleanup=()=>{};
  const id=++serial,chars=[...new Set(input.value.match(/\p{Script=Han}/gu)||[])];
@@ -610,21 +615,24 @@ async function drawPage(chosen){
  }
 }
 let lastScript=0;
-function kanaPage(script){
+function kanaPage(script,initial=null){
  setPage('kana');
  const change=i=>{lastScript=i;fragment(routeHashes[3+i])};
  change(script);
- cleanup=mountKana({studio,script,change});
+ cleanup=mountKana({studio,script,change,initial});
 }
-$('kanaTab').onclick=()=>kanaPage(lastScript);
+window.bunpo.openKana=(c,script)=>{const row=kanaTable.find(r=>r[script]===c);kanaPage(script,row||null)};
+ $('kanaTab').onclick=()=>kanaPage(lastScript);
 function duel(hash='#duelo'){
  setPage('duelo',hash);
  cleanup=mountDuel({studio,hash,open:duel});
 }
 $('duelo').onclick=()=>{if(page!=='duelo')duel()};
-function handleRoute(){
+$('progress').onclick=()=>setPage('progress');
+ function handleRoute(){
  const target=routeHashes.indexOf(location.hash);
- if(location.hash==='#duelo'||location.hash.startsWith('#duelo/'))duel(location.hash);
+ if(location.hash==='#progresso')setPage('progress');
+ else if(location.hash==='#duelo'||location.hash.startsWith('#duelo/'))duel(location.hash);
  else if(location.hash==='#kanjis')atlas();
  else if(location.hash==='#dictionary')lookup('');
  else if(location.hash==='#saved')setPage('saved');
@@ -647,3 +655,4 @@ handleRoute();
 window.addEventListener('hashchange',handleRoute);
 profiles.restore().then(ok=>{if(ok)window.dispatchEvent(new Event('bunpo:session'))});
 })();
+

@@ -24,3 +24,5 @@ jobs:
       - run: node seguranca.test.cjs
       - run: node verificar.mjs
       - run: node anki-vault.test.cjs
+
+      - run: node progresso.test.cjs
