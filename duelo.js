@@ -96,11 +96,11 @@ function mountDuel({studio,hash,open}){
  const h=s=>el('h2','duTitle',s);
  const main=(label,action,symbol='arrow')=>button(label,action,'btn primary duMain',symbol);
  const back=()=>button(newGame,()=>open(),'btn');
- const config=parse(hash);
+ let config=parse(hash),solo=false,soloClock;
  let alive=true,rounds=[],picks='',answered=false,leaveLive=()=>{},liveNames;
  const summary=c=>'N'+c.level+' · '+topics[c.mode]+' · '+c.count+' '+t('questões','questions','题');
  const sun=config?.host||t('Jogador 1','Player 1','玩家 1'),moon=config?.guest||t('Jogador 2','Player 2','玩家 2');
- const player=config?.first?moon:sun;
+ let player=config?.first?moon:sun;
  let selectedName=profiles.current?.name||'';
  function nameField(){
   const input=el('input','pfField');input.type='text';input.maxLength=30;
@@ -234,11 +234,12 @@ function mountDuel({studio,hash,open}){
    }
    form.append(el('h3','',title),area);return area;
   }
-  group(t('Modo de jogo','Game mode','对战模式'),'live',[[true,t('Ao vivo','Live','实时')],[false,t('Por turnos','Take turns','轮流')]]);
+  group(t('Modo de jogo','Game mode','对战模式'),'live',[[true,t('Ao vivo','Live','实时')],[false,t('Por turnos','Take turns','轮流')],['solo',t('Solo','Solo','单人')]]);
   group(t('Nível JLPT','JLPT level','JLPT 等级'),'level',[5,4,3,2].map(n=>[n,'N'+n]));
   group(t('Categoria','Category','类别'),'mode',Object.entries(topics));
-  group(t('Questões por pessoa','Questions per player','每人题数'),'count',[5,10,20].map(n=>[n,String(n)]));
-  const timer=group(t('Tempo por questão','Time per question','每题限时'),'seconds',[5,10,15,30].map(v=>[v,v+' s']));
+  group(t('Quantidade de questões','Number of questions','题目数量'),'count',[5,10,20].map(n=>[n,String(n)]));
+  const timer=group(t('Tempo por questão','Time per question','每题限时'),'seconds',[
+   [0,t('Sem limite (solo)','No limit (solo)','不限时（单人）')],...[5,10,15,30].map(v=>[v,v+' s'])]);
   const preview=el('span','',summary(c));
   const info=row('duCard duInfo',scorePanel('–','–',preview),h(t('Como jogar por link','Play by link','链接对战说明')));
   const steps=el('ol','duSteps');
@@ -254,7 +255,12 @@ function mountDuel({studio,hash,open}){
    t('Espere a outra pessoa entrar e inicie a contagem regressiva.','Wait for the other player, then start the countdown.','对方加入后，开始倒计时。'),
    t('Cada acerto vale um ponto. A resposta aparece quando os dois jogam ou o tempo acaba.','Each correct answer earns a point. Answers appear when both have played or time runs out.','每答对一题得一分，双方作答或时间结束后公布答案。')
   ])guide.append(el('li','',text));
-  info.append(guide,steps,tip);
+  const soloGuide=row('duSoloGuide',h(t('Treino individual','Solo practice','单人练习')),
+   hint(t('Escolha o nível, a categoria e a quantidade de questões. Você pode jogar com ou sem limite de tempo.',
+    'Choose a level, category and question count. Play with or without a time limit.','选择等级、类别和题数，可选择是否限时。')),
+   hint(t('Ao terminar, confira sua precisão, sequência e todas as respostas.',
+    'Review your accuracy, streak and answers when you finish.','完成后查看正确率、连胜和答案。')));
+  info.append(guide,steps,soloGuide,tip);
   const launch=main(t('Criar sala ao vivo','Create live room','创建实时房间'),async()=>{
    if(hostName.read()===null||launch.disabled)return;
    launch.disabled=true;
@@ -262,15 +268,24 @@ function mountDuel({studio,hash,open}){
    finally{launch.disabled=false}
   },'trophy');
   const turn=main(t('Começar minha rodada','Start my round','开始我的回合'),()=>start(c));
+  const soloButton=main(t('Iniciar desafio solo','Start solo challenge','开始单人挑战'),()=>startSolo(c),'trophy');
   function refreshMode(){
-   timer.hidden=timer.previousElementSibling.hidden=guide.hidden=launch.hidden=!c.live;
-   hostPhoto.box.hidden=!c.live||!profiles.current?.photo;
-   steps.hidden=turn.hidden=c.live;
-   preview.textContent=summary(c)+(c.live?' · '+c.seconds+' s':'');
-   tip.textContent=c.live?t('Conexão experimental via EMQX. Deixe a aba aberta.','Experimental connection via EMQX. Keep your tab open.','通过 EMQX 实验性连接，请保持页面打开。'):t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。');
+   const isLive=c.live===true,isSolo=c.live==='solo';
+   timer.hidden=timer.previousElementSibling.hidden=!(isLive||isSolo);
+   timer.children[0].hidden=!isSolo;
+   if(!isSolo&&c.seconds===0){c.seconds=10;for(const b of timer.children)b.setAttribute('aria-pressed',String(b.textContent==='10 s'))}
+   guide.hidden=launch.hidden=!isLive;
+   info.children[0].hidden=info.children[1].hidden=isSolo;
+   soloGuide.hidden=!isSolo;
+   hostName.label.hidden=isSolo;
+   hostPhoto.box.hidden=!isLive||!profiles.current?.photo;
+   steps.hidden=turn.hidden=c.live!==false;
+   soloButton.hidden=!isSolo;
+   preview.textContent=summary(c)+((isLive||isSolo)&&c.seconds?' · '+c.seconds+' s':'');
+   tip.textContent=isSolo?t('Pratique sozinho com correção imediata. Nenhum convite é necessário.','Practice alone with instant feedback. No invite needed.','单人练习，立即反馈，无需邀请。'):isLive?t('Conexão experimental via EMQX. Deixe a aba aberta.','Experimental connection via EMQX. Keep your tab open.','通过 EMQX 实验性连接，请保持页面打开。'):t('Também dá para jogar no mesmo aparelho.','You can also take turns on one device.','也可以共用一台设备轮流作答。');
   }
   form.append(hostName.label,hostPhoto.box);
-  form.append(launch,turn);refreshMode();
+  form.append(launch,turn,soloButton);refreshMode();
   const last=read(lastKey),lastGame=parse(last);
   if(lastGame)form.append(button(t('Retomar','Reopen','继续')+' · '+summary(lastGame),()=>open(last),'duResume'));
   display(row('duLayout',form,info));
@@ -322,6 +337,33 @@ function mountDuel({studio,hash,open}){
    row('duActions',button(t('Revanche','Rematch','再来一局'),()=>start(config),'btn','trophy'),back()),recap(rounds,first,second),review(first,second));
   display(card);
  }
+ function exitSolo(){
+  clearInterval(soloClock);solo=false;config=null;picks='';rounds=[];answered=false;player=sun;liveNames=undefined;setup();
+ }
+ async function startSolo(c){
+  clearInterval(soloClock);
+  solo=true;config={level:c.level,mode:c.mode,count:c.count,seconds:c.seconds,
+   seed:crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')};
+  player=profiles.current?.name||t('Você','You','你');liveNames=[player];picks='';answered=false;
+  display(hint(t('Preparando desafio solo…','Preparing solo challenge…','正在准备单人挑战…')));
+  try{
+   const entries=await kanjiLibrary.load();
+   if(!alive)return;
+   rounds=make({...config,seconds:0},entries);play();
+  }catch{
+   if(alive)display(row('duCard duCenter',h(t('Não foi possível carregar o desafio.','Could not load the challenge.','无法加载挑战。')),
+    main(t('Tentar de novo','Try again','重试'),()=>startSolo(c)),button(newGame,exitSolo,'btn')));
+  }
+ }
+ function soloFinished(){
+  clearInterval(soloClock);
+  const total=points(rounds,picks),percent=Math.round(total*100/rounds.length);
+  display(row('duCard duCenter duArena',h(t('Desafio concluído!','Challenge complete!','挑战完成！')),
+   el('div','duSoloResult',total+' / '+rounds.length),hint(percent+'% · '+summary(config)),
+   roundTrack(rounds,rounds.length,picks),recap(rounds,picks,'',[player]),
+   row('duActions',button(t('Jogar novamente','Play again','再玩一次'),()=>startSolo(config),'btn primary','trophy'),
+    button(newGame,exitSolo,'btn')),review(picks)));
+ }
  function ready(){
   if(config.first){
    const result=encode({...config,second:picks,guest:selectedName});
@@ -335,7 +377,7 @@ function mountDuel({studio,hash,open}){
   display(card);
  }
  function play(){
-  if(picks.length===rounds.length){ready();return}
+  if(picks.length===rounds.length){if(solo)soloFinished();else ready();return}
   const n=picks.length,{q,kind,choices,right}=rounds[n];
   const meter=el('progress','duProgress');meter.max=rounds.length;meter.value=n;
   meter.setAttribute('aria-label',t('Progresso','Progress','进度'));
@@ -349,13 +391,19 @@ function mountDuel({studio,hash,open}){
   if(q.context)card.append(jp('p','duContext',q.context));
   const grid=row('duGrid'),feedback=row('duFeedback');
   feedback.setAttribute('role','status');
-  const leave=button(t('Pausar e sair','Pause and exit','暂停并离开'),()=>open(),'duResume');
+  const leave=button(t('Sair do desafio','Exit challenge','退出挑战'),()=>solo?exitSolo():open(),'duResume');
+  let clock,deadline;
+  if(solo&&config.seconds){
+   clock=el('div','duLead');card.append(clock);
+   deadline=window.performance.now()+config.seconds*1000;
+  }
   answered=false;
   function answer(j){
    if(!alive||answered||!card.isConnected)return;
-   answered=true;
+   answered=true;clearInterval(soloClock);
    picks+=j;
-   store(lastKey,hash);store(saveKey,JSON.stringify({hash,picks}));
+   if(!solo){store(lastKey,hash);store(saveKey,JSON.stringify({hash,picks}))}
+   if(clock)clock.textContent=t('Tempo encerrado','Time stopped','计时结束');
    const good=j===right;
    meter.value=n+1;
    track.replaceWith(roundTrack(rounds,n+1,picks));
@@ -368,8 +416,8 @@ function mountDuel({studio,hash,open}){
     }
    });
    const final=n+1===rounds.length;
-   const next=main(final?(config.first?t('Ver placar','See scores','查看比分'):t('Gerar convite','Get invite link','生成邀请')):t('Próxima questão','Next question','下一题'),play);
-   feedback.append(el('b',good?'duGood':'duBad',good?t('Acertou!','Correct!','正确！'):t('Resposta correta','Correct answer','正确答案')+' · '+q.answers[i]));
+   const next=main(final?(solo?t('Ver resultado','See results','查看结果'):config.first?t('Ver placar','See scores','查看比分'):t('Gerar convite','Get invite link','生成邀请')):t('Próxima questão','Next question','下一题'),play);
+   feedback.append(el('b',good?'duGood':'duBad',good?t('Acertou!','Correct!','正确！'):(j===4?t('Tempo esgotado','Time’s up','时间到')+' · ':'')+t('Resposta correta','Correct answer','正确答案')+' · '+q.answers[i]));
    const streak=performance(rounds,picks).streak;
    if(streak>=2)feedback.append(el('span','duStreak','✦ '+streak+' '+t('acertos seguidos','in a row','连胜')));
    if(!q.context)feedback.append(hint(detail(q)));
@@ -382,6 +430,15 @@ function mountDuel({studio,hash,open}){
    grid.append(b);
   });
   card.append(grid,feedback,leave);display(card);
+  if(clock){
+   const tick=()=>{
+    if(!alive||answered||!card.isConnected){clearInterval(soloClock);return}
+    const left=Math.max(0,deadline-window.performance.now());
+    clock.textContent='◷ '+Math.ceil(left/1000)+' s';
+    if(!left)answer(4);
+   };
+   soloClock=setInterval(tick,100);tick();
+  }
   card.scrollIntoView({block:'start'});
  }
  function key(e){
@@ -412,5 +469,5 @@ function mountDuel({studio,hash,open}){
   }
  }
  document.addEventListener('keydown',key);init();
- return ()=>{alive=false;leaveLive();document.removeEventListener('keydown',key)};
+ return ()=>{alive=false;clearInterval(soloClock);leaveLive();document.removeEventListener('keydown',key)};
 }

@@ -137,3 +137,9 @@
 .duCategories span{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 9px;font-size:.79rem}
 @media(max-width:520px){.duTrack{gap:5px}.duTick{flex-basis:25px;height:25px;border-radius:7px;font-size:.71rem}.duRecapSide{padding:10px}}
 @media(prefers-reduced-motion:reduce){.duArena .duChoice{transition:none}.duArena .duChoice:not(:disabled):hover{transform:none}}
+
+.duSoloGuide{display:grid;gap:10px;margin:18px 0;text-align:left}
+.duSoloResult{
+ font-size:clamp(2.5rem,8vw,4.5rem);font-weight:800;line-height:1.2;
+ color:var(--primary);font-variant-numeric:tabular-nums;margin:18px 0 4px;
+}
