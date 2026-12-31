@@ -55,3 +55,16 @@
 @media(max-width:740px){.bar .brand img{display:block;width:34px;height:32px;object-fit:contain}}
 @media(max-width:380px){.bar .brand img{width:28px;height:30px}.bar .brand{gap:3px}}
 @media(max-width:340px){.bar .brand img{width:24px;height:27px}.bar .brand{font-size:1.2rem}.bar #mode,.bar #progress,.bar #account{width:32px}.bar #language{max-width:80px}}
+/* Leave room for the full language name in the compact header. */
+@media(max-width:480px){
+ .bar .langPicker span:first-child{display:none}
+ .bar #language{width:106px;max-width:106px;padding:0 19px 0 8px;font-size:.8rem}
+ .bar .langPicker span:last-child{right:4px}
+ .bar .langPicker span:last-child svg{width:13px}
+}
+@media(max-width:340px){
+ .bar #language{width:90px;max-width:90px;font-size:.74rem;padding-right:15px;padding-left:5px}
+ .bar .brand{font-size:1.1rem}
+ .bar .brand img{width:22px;height:25px}
+ .bar #mode,.bar #progress,.bar #account{width:32px}
+}
