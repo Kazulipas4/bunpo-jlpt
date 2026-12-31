@@ -283,6 +283,7 @@ function mountKana({studio,script,change,initial=null}){
     const b=button(ear?choice[script]:choice[2],()=>{
      if(answered)return;
      answered=true;
+     window.studyActivity?.record(ear?'ear':'kana',choice===item);
      if(choice!==item){missed.push(item);b.classList.add('wrong')}
      for(const btn of choices.children)btn.disabled=true;
      correct.classList.add('correct');tally(pos+1-missed.length);

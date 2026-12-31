@@ -418,6 +418,7 @@ function mountDuel({studio,hash,open}){
    if(!solo){store(lastKey,hash);store(saveKey,JSON.stringify({hash,picks}))}
    if(clock)clock.textContent=t('Tempo encerrado','Time stopped','计时结束');
    const good=j===right;
+   window.studyActivity?.record(kind,good);
    meter.value=n+1;
    track.replaceWith(roundTrack(rounds,n+1,picks));
    top.lastChild.textContent=points(rounds,picks)+' ✓';

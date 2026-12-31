@@ -26,6 +26,8 @@
   const hint=make('p','pmHint',t('Selecione uma trilha para ver os conteúdos e praticar.','Select a path to browse and practice.','选择路线以浏览和练习。'));
   const tracks=make('div','pmTracks'),detail=make('section','pmDetail');
   map.append(heading,hint,tracks);root.append(hero,stats,map,detail);studio.append(root);
+  const activity=window.studyActivity?.panel();
+  if(activity)root.insertBefore(activity.box,map);
   const definitions=[
    ['grammar','文法',t('Gramática','Grammar','语法')],
    ['kana','仮名','Kana'],
@@ -148,7 +150,7 @@
   function loadKanji(){
    kanjiLibrary.load().then(list=>{if(!alive)return;kanji=list;if(selected==='kanji')draw()}).catch(()=>{if(!alive)return;error=true;if(selected==='kanji')draw()});
   }
-  const refresh=()=>{if(root.isConnected)draw()};
+  const refresh=()=>{if(root.isConnected){draw();activity?.draw()}};
   const dialog=document.getElementById('dialog');dialog.addEventListener('close',refresh);
   window.addEventListener('bunpo:session',refresh);
   window.addEventListener('storage',refresh);
