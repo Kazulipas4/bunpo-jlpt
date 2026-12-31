@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Prévia para celular · Bunpō</title>
+<link rel="stylesheet" href="celular-preview.css?v=1">
+</head>
+<body>
+<header class="previewHeader">
+ <p class="eyebrow">BUNPŌ · PRÉVIA RESPONSIVA</p>
+ <h1>Estudo no celular</h1>
+ <p>Escolha uma largura e interaja com o site dentro da tela.</p>
+ <a href="./?lang=pt#progresso" target="_blank" rel="noopener">Abrir site completo ↗</a>
+</header>
+<main class="stage" aria-label="Simulação de tela de celular">
+ <input type="radio" name="width" id="w360"><label for="w360">360 px</label>
+ <input type="radio" name="width" id="w390" checked><label for="w390">390 px</label>
+ <input type="radio" name="width" id="w430"><label for="w430">430 px</label>
+ <div class="device">
+  <div class="deviceTop" aria-hidden="true"><span></span></div>
+  <iframe title="Site Bunpō em tela de celular" src="./?lang=pt#progresso"></iframe>
+ </div>
+</main>
+</body>
+</html>
