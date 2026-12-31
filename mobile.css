@@ -50,3 +50,8 @@
 @media(pointer:coarse) and (max-width:900px){
  button.btn,.inkTools .inkRound,.quickRead,.save{min-height:44px}
 }
+
+/* A marca permanece legível em telas pequenas. */
+@media(max-width:740px){.bar .brand img{display:block;width:34px;height:32px;object-fit:contain}}
+@media(max-width:380px){.bar .brand img{width:28px;height:30px}.bar .brand{gap:3px}}
+@media(max-width:340px){.bar .brand img{width:24px;height:27px}.bar .brand{font-size:1.2rem}.bar #mode,.bar #progress,.bar #account{width:32px}.bar #language{max-width:80px}}
