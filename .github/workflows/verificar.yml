@@ -29,3 +29,4 @@ jobs:
       - run: node escrita-busca.test.cjs
       - run: node duelo-estatisticas.test.cjs
       - run: node duelo-solo.test.cjs
+      - run: node sala-codigo.test.cjs

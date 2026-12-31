@@ -143,3 +143,7 @@
  font-size:clamp(2.5rem,8vw,4.5rem);font-weight:800;line-height:1.2;
  color:var(--primary);font-variant-numeric:tabular-nums;margin:18px 0 4px;
 }
+.duSetupSide,.duCodeJoin{display:grid;gap:12px;min-width:0}
+.duRoomCode{display:block;margin:16px auto 5px;color:var(--primary);font-size:clamp(1rem,3.8vw,1.65rem);letter-spacing:.06em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.duCodeJoin input{width:100%;min-width:0;text-transform:uppercase}
+.duCodeJoin .duHint:empty{display:none}
