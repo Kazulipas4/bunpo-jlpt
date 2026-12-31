@@ -2,6 +2,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const icons = {
+ headphones:'M3 15v-3a9 9 0 0 1 18 0v3M3 14h4v7H5a2 2 0 0 1-2-2zM21 14h-4v7h2a2 2 0 0 0 2-2z',
  user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
  trophy:'M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10',
  arrow:'M5 12h14m-6-6 6 6-6 6',
@@ -394,6 +395,7 @@ function play(batch){
   for(const text of shuffled([...choices])){
    const b=button(text,()=>{
     for(const child of answers.children){child.disabled=true;if(child.textContent===right)child.classList.add('correct')}
+    window.studyActivity?.record('g',text===right);
     if(text===right)hits++;else{b.classList.add('wrong');missed.push(batch[index])}
     const feedback=el('p','pattern '+(text===right?'correct':'wrong'),text===right?L10n('Acertou!'):L10n('Resposta correta: ')+right);
     feedback.setAttribute('role','status');body.append(feedback);

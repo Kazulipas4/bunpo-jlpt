@@ -195,7 +195,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
  const c=liveRoom.parse(link),seconds=c.seconds,now=()=>performance.now();
  let stop=false,pipe,peer='',lastSeen=0,phase='wait',deadline=0,index=0,answer=-1,rival=-1;
  let a='',b='',rounds=[],view='',interval,pulse,clock,meter,feedback,grid,score,begin,net='pending';
- let sentAt=0,offset=0,shortHandle,shortCode='';
+ let logged=0,sentAt=0,offset=0,shortHandle,shortCode='';
  const defaults=[t('Jogador 1','Player 1','玩家 1'),t('Jogador 2','Player 2','玩家 2')];
  const names=[...defaults],photos=['',''],mine=host?0:1;
  photos[mine]=liveRoom.validPhoto(initialPhoto)?initialPhoto:'';
@@ -306,6 +306,13 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
  }
  function render(){
   if(stop)return;
+  // Only count local results confirmed by the host. Repeated state messages are common.
+  const confirmed=host?a:b;
+  while(logged<confirmed.length){
+   const round=rounds[logged];
+   window.studyActivity?.record(round.kind,confirmed[logged]===String(round.right));
+   logged++;
+  }
   const key=phase+index;
   if(view!==key){
    view=key;clock=null;

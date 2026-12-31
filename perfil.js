@@ -2,7 +2,7 @@
 // Optional local accounts. Remembered keys are non-extractable and stored in IndexedDB.
 const profiles=(()=>{
  const prefix='bunpo.profile.v1.',enc=new TextEncoder(),dec=new TextDecoder();
- const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2'];
+ const fields=['bunpo.jlpt.v1','bunpo.recent','bunpo.escrita.v1','bunpo.duel.last','bunpo.duel.v1','bunpo.anki.v2','bunpo.activity.v1'];
  let active=null,queue=Promise.resolve();
  const marker='bunpo.session.v1';
  function sessionDB(){
@@ -91,7 +91,7 @@ const profiles=(()=>{
    !['2','3','4','5'].includes(data.level)||typeof data.bio!=='string'||data.bio.length>120||!data.study||typeof data.study!=='object')throw Error('invalid');
   for(const [name,value] of Object.entries(data.study)){
    if(!fields.includes(name)||typeof value!=='string')throw Error('invalid');
-   if(name==='bunpo.jlpt.v1'||name==='bunpo.escrita.v1'||name==='bunpo.anki.v2'){
+   if(name==='bunpo.activity.v1'||name==='bunpo.jlpt.v1'||name==='bunpo.escrita.v1'||name==='bunpo.anki.v2'){
     const o=JSON.parse(value);
     if(!o||typeof o!=='object'||Array.isArray(o))throw Error('invalid');
    }
@@ -116,7 +116,7 @@ const profiles=(()=>{
   id=normalize(id);
   if(active||!validId(id)||password.length<12||password.length>128)throw Error('invalid');
   const study={};
-  if(copy)for(const name of fields.slice(0,3)){
+  if(copy)for(const name of [...fields.slice(0,3),'bunpo.activity.v1']){
    const value=localStorage.getItem(name);if(value)study[name]=value;
   }
   const data={...details,study};
