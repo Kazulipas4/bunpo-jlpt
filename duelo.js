@@ -67,12 +67,25 @@ const duelEngine=(()=>{
   return rounds;
  }
  const points=(rounds,picks)=>rounds.reduce((n,r,i)=>n+Number(String(r.right)===picks[i]),0);
- return {parse,encode,make,points};
+ function performance(rounds,picks){
+  const groups={};
+  let correct=0,streak=0,best=0;
+  for(let n=0;n<Math.min(rounds.length,picks.length);n++){
+   const {kind,right}=rounds[n];
+   const group=groups[kind]||=( {total:0,correct:0} );
+   group.total++;
+   if(String(right)===picks[n]){
+    correct++;group.correct++;streak++;best=Math.max(best,streak);
+   }else streak=0;
+  }
+  return {correct,streak,best,groups};
+ }
+ return {parse,encode,make,points,performance};
 })();
 
 function mountDuel({studio,hash,open}){
  const {el,button,jp,icon}=window.bunpo;
- const {parse,encode,make,points}=duelEngine;
+ const {parse,encode,make,points,performance}=duelEngine;
  const i=['pt','en','zh'].indexOf(uiLang),t=(...strings)=>strings[i];
  const topics={m:t('Misto','Mixed','综合'),k:t('Kanjis','Kanji','汉字'),w:t('Palavras','Words','词汇'),r:t('Leitura de palavras','Word readings','词语读音'),g:t('Gramática','Grammar','语法')};
  const questions={k:t('O que significa este kanji?','What does this kanji mean?','这个汉字是什么意思？'),w:t('O que significa esta palavra?','What does this word mean?','这个词是什么意思？'),r:t('Como se lê esta palavra?','How do you read this word?','这个词怎么读？'),g:t('O que esta estrutura indica na frase?','What does this pattern express here?','这个句型在这里表示什么？')};
@@ -156,13 +169,53 @@ function mountDuel({studio,hash,open}){
   if(caption)panel.append(row('duCaption',caption));
   return panel;
  }
+ function roundTrack(items,position,answers){
+  const track=row('duTrack');
+  track.setAttribute('role','list');
+  track.setAttribute('aria-label',t('Rodadas','Rounds','回合'));
+  items.forEach(({right},n)=>{
+   const done=n<answers.length;
+   const good=done&&answers[n]===String(right);
+   const state=done?(good?'correct':'incorrect'):n===position?'current':'upcoming';
+   const label=t('Rodada','Round','回合')+' '+(n+1)+' · '+({
+    correct:t('Acerto','Correct','正确'),incorrect:t('Erro ou tempo esgotado','Missed','错误或超时'),
+    current:t('Atual','Current','当前'),upcoming:t('Próxima','Upcoming','未开始')
+   })[state];
+   const cell=el('span','duTick '+state,done?(good?'✓':'×'):String(n+1));
+   cell.setAttribute('role','listitem');cell.setAttribute('aria-label',label);cell.title=label;
+   if(state==='current')cell.setAttribute('aria-current','step');
+   track.append(cell);
+  });
+  return track;
+ }
+ function recap(items,first,second,names=[sun,moon]){
+  const box=row('duRecap');
+  box.append(el('h3','',t('Resumo da partida','Match insights','对战总结')));
+  for(const [side,picks] of [first,second].entries()){
+   if(!picks)continue;
+   const stats=performance(items,picks);
+   const panel=row('duRecapSide',el('b','',names[side]||defaultsForSide(side)));
+   const percent=Math.round(100*stats.correct/items.length);
+   const accuracy=el('progress','duAccuracy');accuracy.max=items.length;accuracy.value=stats.correct;
+   accuracy.setAttribute('aria-label',t('Precisão','Accuracy','正确率'));
+   panel.append(el('strong','',percent+'%'),accuracy,
+    el('small','',t('Melhor sequência','Best streak','最长连胜')+' · '+stats.best));
+   const categories=row('duCategories');
+   for(const [kind,g] of Object.entries(stats.groups)){
+    categories.append(el('span','',topics[kind]+' · '+g.correct+'/'+g.total));
+   }
+   panel.append(categories);box.append(panel);
+  }
+  return box;
+ }
+ function defaultsForSide(side){return side?moon:sun}
  function start(c){
   if(hostName.read()===null)return;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
   open(encode({level:c.level,mode:c.mode,count:c.count,seed,host:hostName.read()||''}));
  }
  function live(link,host,photo=''){
-  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName:host?hostName.read()||'':'',initialPhoto:photo,photoChoice,avatar,engine:duelEngine,studio,topics,questions,review,scorePanel,
+  leaveLive=mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName:host?hostName.read()||'':'',initialPhoto:photo,photoChoice,avatar,engine:duelEngine,studio,topics,questions,review,scorePanel,roundTrack,recap,
    setRound:(items,names)=>{rounds=items;liveNames=names}});
  }
  function setup(){
@@ -266,7 +319,7 @@ function mountDuel({studio,hash,open}){
   const card=row('duCard duCenter',h(caption),scorePanel(a,b,summary(config)),
    hint(t('Compartilhe este link para que os dois possam conferir o resultado.','Share this link so both players can check the scores.','分享此链接，双方即可查看比分。')),
    share(hash,t('Copiar link do placar','Copy scoreboard link','复制比分链接')),
-   row('duActions',button(t('Revanche','Rematch','再来一局'),()=>start(config),'btn','trophy'),back()),review(first,second));
+   row('duActions',button(t('Revanche','Rematch','再来一局'),()=>start(config),'btn','trophy'),back()),recap(rounds,first,second),review(first,second));
   display(card);
  }
  function ready(){
@@ -288,7 +341,11 @@ function mountDuel({studio,hash,open}){
   meter.setAttribute('aria-label',t('Progresso','Progress','进度'));
   const top=row('duHead',el('b','',player+' · '+(n+1)+' / '+rounds.length),el('span','','N'+config.level+' · '+topics[kind]),el('b','',points(rounds,picks)+' ✓'));
   const prompt=jp('div','duPrompt '+kind,q.prompt);
-  const card=row('duCard duCenter',top,meter,h(questions[kind]),prompt);
+  const track=roundTrack(rounds,n,picks);
+  const streak=performance(rounds,picks).streak;
+  const card=row('duCard duCenter duArena',top,track,meter);
+  if(streak>=2)card.append(el('div','duStreak','✦ '+streak+' '+t('acertos seguidos','in a row','连胜')));
+  card.append(h(questions[kind]),prompt);
   if(q.context)card.append(jp('p','duContext',q.context));
   const grid=row('duGrid'),feedback=row('duFeedback');
   feedback.setAttribute('role','status');
@@ -301,6 +358,7 @@ function mountDuel({studio,hash,open}){
    store(lastKey,hash);store(saveKey,JSON.stringify({hash,picks}));
    const good=j===right;
    meter.value=n+1;
+   track.replaceWith(roundTrack(rounds,n+1,picks));
    top.lastChild.textContent=points(rounds,picks)+' ✓';
    [...grid.children].forEach((b,index)=>{
     b.disabled=true;
@@ -312,6 +370,8 @@ function mountDuel({studio,hash,open}){
    const final=n+1===rounds.length;
    const next=main(final?(config.first?t('Ver placar','See scores','查看比分'):t('Gerar convite','Get invite link','生成邀请')):t('Próxima questão','Next question','下一题'),play);
    feedback.append(el('b',good?'duGood':'duBad',good?t('Acertou!','Correct!','正确！'):t('Resposta correta','Correct answer','正确答案')+' · '+q.answers[i]));
+   const streak=performance(rounds,picks).streak;
+   if(streak>=2)feedback.append(el('span','duStreak','✦ '+streak+' '+t('acertos seguidos','in a row','连胜')));
    if(!q.context)feedback.append(hint(detail(q)));
    leave.replaceWith(next);next.focus({preventScroll:true});reveal(next);
   }
