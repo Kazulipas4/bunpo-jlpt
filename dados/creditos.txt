@@ -77,3 +77,7 @@ https://github.com/mifunetoshiro/kanjium/tree/9ebca4589565c696e7c39e089e2e928ad6
 https://github.com/mifunetoshiro/kanjium/blob/9ebca4589565c696e7c39e089e2e928ad65f678c/data/source_files/raw/accents.txt
 CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
 Os dados foram normalizados para hiragana, filtrados para posições numéricas válidas e divididos em arquivos TSV. Variantes são preservadas. Os arquivos derivados em dados/pitch são distribuídos sob CC BY-SA 4.0.
+
+Marca Bunpō · adaptação do emblema pontifício da bandeira do Vaticano, flag-icons.
+https://github.com/lipis/flag-icons
+Licença MIT em dados/LICENCA-ICONE-VATICANO.txt.
