@@ -26,7 +26,7 @@ function fixture(){
  const el=(tag,cls,text)=>new Element(tag,cls,text);
  const button=(label,action,cls)=>{const b=el('button',cls,label);b.action=action;return b};
  const entries=Array.from({length:25},(_,n)=>({c:String.fromCharCode(0x4e00+n),level:5,meaningsRaw:['p'+n,'e'+n,'z'+n],words:[['w'+n,'r'+n]],examples:[[String.fromCharCode(0x4e00+n),'かな'+n,'pt'+n,'en'+n,'zh'+n]]}));
- const ctx={aulas:[],lessonsByLanguage:{},uiLang:'pt',profiles:{current:null,getItem:()=>'',setItem:()=>{}},
+ const ctx={AbortController,aulas:[],lessonsByLanguage:{},uiLang:'pt',profiles:{current:null,getItem:()=>'',setItem:()=>{}},
   window:{bunpo:{el,button,jp:el,icon:()=>el('span')},performance:{now:()=>now}},
   liveRoom:{parse:()=>null},kanjiLibrary:{load:async()=>entries},
   crypto:require('node:crypto').webcrypto,document:{addEventListener(){},removeEventListener(){},querySelector(){return null}},

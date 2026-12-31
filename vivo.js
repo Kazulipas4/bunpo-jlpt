@@ -125,14 +125,77 @@ const liveRoom=(()=>{
   }
   return {id,send,close(){closed=true;bus?.close();remote.close()}};
  }
- return {make,parse,channel,validPhoto};
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ function normalizeCode(value){
+  if(typeof value!=='string'||value.length>40)return '';
+  const code=value.toUpperCase().replace(/[\s-]/g,'');
+  return code.length===16&&Array.from(code).every(c=>alphabet.includes(c))?code:'';
+ }
+ const shortHash=code=>'#duelo/codigo/'+code;
+ async function material(code){
+  const digest=async label=>new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(label+code)));
+  const topic='bunpo/short/v1/'+Array.from(await digest('bunpo/topic/'),b=>b.toString(16).padStart(2,'0')).join('');
+  const key=await crypto.subtle.importKey('raw',await digest('bunpo/key/'),'AES-GCM',false,['encrypt','decrypt']);
+  const aad=encoder.encode(topic);
+  return {topic,key,aad};
+ }
+ async function advertise(link,onStatus){
+  if(!parse(link))throw Error('Invalid room');
+  const code=Array.from(bytes(16),b=>alphabet[b&31]).join('');
+  const {topic,key,aad}=await material(code);
+  let closed=false,last=0,transport,expiry;
+  function close(){
+   if(closed)return;
+   closed=true;clearTimeout(expiry);transport?.close();
+  }
+  transport=relay(topic,async data=>{
+   if(closed||data.length!==1||data[0]!==1||Date.now()-last<750)return;
+   last=Date.now();
+   try{
+    const iv=bytes(12),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},key,encoder.encode(link)));
+    if(!closed)transport.send(Uint8Array.from([2,...iv,...cipher]));
+   }catch{}
+  },online=>{if(!closed)onStatus(online?code:'')});
+  expiry=setTimeout(()=>{close();onStatus('')},600000);
+  return {close};
+ }
+ async function resolveCode(value,signal){
+  const code=normalizeCode(value);
+  if(!code)throw Error('Invalid code');
+  const {topic,key,aad}=await material(code);
+  if(signal?.aborted)throw Error('Cancelled');
+  return new Promise((resolve,reject)=>{
+   let transport,repeat,timeout,done=false;
+   function finish(error,link){
+    if(done)return;
+    done=true;clearInterval(repeat);clearTimeout(timeout);transport?.close();
+    signal?.removeEventListener('abort',abort);
+    if(error)reject(Error(error));else resolve(link);
+   }
+   const abort=()=>finish('Cancelled');
+   signal?.addEventListener('abort',abort,{once:true});
+   transport=relay(topic,async data=>{
+    if(done||data.length<30||data.length>512||data[0]!==2)return;
+    try{
+     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(1,13),additionalData:aad},key,data.slice(13));
+     const link=decoder.decode(plain);
+     if(parse(link))finish('',link);
+    }catch{}
+   },online=>{
+    clearInterval(repeat);
+    if(online&&!done){transport.send(Uint8Array.of(1));repeat=setInterval(()=>transport.send(Uint8Array.of(1)),1300)}
+   });
+   timeout=setTimeout(()=>finish('Room unavailable'),20000);
+  });
+ }
+ return {make,parse,channel,validPhoto,normalizeCode,shortHash,advertise,resolveCode};
 })();
 
 function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,back,nameField,initialName,initialPhoto,photoChoice,avatar,engine,studio,topics,questions,review,setRound,scorePanel,roundTrack,recap}){
  const c=liveRoom.parse(link),seconds=c.seconds,now=()=>performance.now();
  let stop=false,pipe,peer='',lastSeen=0,phase='wait',deadline=0,index=0,answer=-1,rival=-1;
  let a='',b='',rounds=[],view='',interval,pulse,clock,meter,feedback,grid,score,begin,net='pending';
- let sentAt=0,offset=0;
+ let sentAt=0,offset=0,shortHandle,shortCode='';
  const defaults=[t('Jogador 1','Player 1','玩家 1'),t('Jogador 2','Player 2','玩家 2')];
  const names=[...defaults],photos=['',''],mine=host?0:1;
  photos[mine]=liveRoom.validPhoto(initialPhoto)?initialPhoto:'';
@@ -221,7 +284,7 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
   info();
  }
  function close(){
-  stop=true;clearInterval(interval);clearInterval(pulse);pipe?.close();
+  stop=true;clearInterval(interval);clearInterval(pulse);pipe?.close();shortHandle?.close();
  }
  function failure(reason){
   close();display(row('duCard duCenter',h(reason),back()));
@@ -252,7 +315,18 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
     if(host){
      begin=main(t('Iniciar partida','Start match','开始对战'),()=>{if(peer&&phase==='wait')change('count',3000)},'trophy');
      card.append(begin);
-     if(!peer)card.append(share(link,t('Copiar convite','Copy invite','复制邀请链接')));
+     if(!peer){
+      if(shortCode){
+       const formatted=shortCode.match(/.{4}/g).join('-');
+       card.append(el('strong','duRoomCode',formatted),hint(t('Código válido por até 10 minutos enquanto a sala estiver aberta.',
+        'Code valid for up to 10 minutes while the room stays open.','房间开放时，代码最多有效 10 分钟。')),
+        share(liveRoom.shortHash(shortCode),t('Copiar link curto','Copy short link','复制短链接')),
+        button(t('Copiar código','Copy code','复制代码'),async()=>{
+         try{await navigator.clipboard.writeText(formatted);status.textContent=t('Código copiado!','Code copied!','代码已复制！')}
+         catch{status.textContent=formatted}
+        },'btn'));
+      }else card.append(share(link,t('Copiar convite longo','Copy full invite','复制完整邀请')));
+     }
     }
     card.append(hint(notice),back());
    }else if(phase==='count'){
@@ -319,6 +393,13 @@ function mountLive({link,host,t,el,button,row,main,h,hint,summary,share,display,
    pipe=await liveRoom.channel(c,received,online=>{net=online?'online':'offline';info()});
    if(stop){pipe.close();return}
    render();send();
+   if(host){
+    liveRoom.advertise(link,code=>{
+     if(stop)return;
+     shortCode=code;
+     if(phase==='wait'){view='';render()}
+    }).then(handle=>{if(stop)handle.close();else shortHandle=handle}).catch(()=>{});
+   }
    interval=setInterval(tick,80);pulse=setInterval(()=>{if(phase!=='done'||host)send();if(phase!=='done')info()},950);
   }catch{if(!stop)failure(t('Sala indisponível. Tente outra partida.','Room unavailable. Try a new match.','暂时无法连接，请重新创建对战。'))}
  }

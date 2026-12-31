@@ -97,6 +97,7 @@ function mountDuel({studio,hash,open}){
  const main=(label,action,symbol='arrow')=>button(label,action,'btn primary duMain',symbol);
  const back=()=>button(newGame,()=>open(),'btn');
  let config=parse(hash),solo=false,soloClock;
+ const codeAbort=new AbortController();
  let alive=true,rounds=[],picks='',answered=false,leaveLive=()=>{},liveNames;
  const summary=c=>'N'+c.level+' · '+topics[c.mode]+' · '+c.count+' '+t('questões','questions','题');
  const sun=config?.host||t('Jogador 1','Player 1','玩家 1'),moon=config?.guest||t('Jogador 2','Player 2','玩家 2');
@@ -288,7 +289,19 @@ function mountDuel({studio,hash,open}){
   form.append(launch,turn,soloButton);refreshMode();
   const last=read(lastKey),lastGame=parse(last);
   if(lastGame)form.append(button(t('Retomar','Reopen','继续')+' · '+summary(lastGame),()=>open(last),'duResume'));
-  display(row('duLayout',form,info));
+  const codeInput=el('input','pfField');codeInput.type='text';codeInput.maxLength=40;
+  codeInput.placeholder='ABCD-EFGH-JKLM-NPQR';codeInput.autocomplete='off';codeInput.spellcheck=false;
+  const codeLabel=el('label','pfLabel',t('Código da sala','Room code','房间代码'));codeLabel.append(codeInput);
+  const codeStatus=hint('');codeStatus.setAttribute('role','status');
+  const joinCode=()=>{
+   const code=liveRoom.normalizeCode(codeInput.value);
+   if(!code){codeStatus.textContent=t('Informe os 16 caracteres do código.','Enter the 16-character code.','请输入 16 位代码。');return}
+   open(liveRoom.shortHash(code));
+  };
+  codeInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();joinCode()}});
+  const joinBox=row('duCard duCodeJoin',h(t('Entrar com código','Join with a code','通过代码加入')),codeLabel,
+   main(t('Entrar na sala','Join room','加入房间'),joinCode),codeStatus);
+  display(row('duLayout',form,row('duSetupSide',joinBox,info)));
  }
  function invite(){
   const guestName=nameField();
@@ -308,7 +321,7 @@ function mountDuel({studio,hash,open}){
    catch{manual()}
   },'cards'));
   if(navigator.share)buttons.append(button(t('Compartilhar','Share','分享'),async()=>{
-   try{await navigator.share({title:'Bunpō · '+summary(config),url:url.href})}catch(e){if(e.name!=='AbortError')manual()}
+   try{await navigator.share({title:'Bunpō · '+(config?summary(config):t('Competição','Competition','对战')),url:url.href})}catch(e){if(e.name!=='AbortError')manual()}
   }));
   return row('duShare',field,buttons,message);
  }
@@ -450,6 +463,19 @@ function mountDuel({studio,hash,open}){
  }
  async function init(){
   if(hash==='#duelo'){setup();return}
+  if(hash.startsWith('#duelo/codigo/')){
+   const code=hash.slice('#duelo/codigo/'.length);
+   display(hint(t('Localizando sala…','Finding room…','正在查找房间…')));
+   try{
+    const link=await liveRoom.resolveCode(code,codeAbort.signal);
+    if(alive)live(link,false);
+   }catch{
+    if(alive)display(row('duCard duCenter',h(t('Sala indisponível','Room unavailable','房间不可用')),
+     hint(t('Confira o código e peça um novo convite se a sala tiver expirado.',
+      'Check the code and request a new invite if the room expired.','请检查代码，房间过期时请索取新邀请。')),back()));
+   }
+   return;
+  }
   if(liveRoom.parse(hash)){live(hash,false);return}
   if(!config){error(t('Link de duelo inválido','Invalid duel link','对战链接无效'));return}
   display(hint(t('Preparando a rodada…','Preparing the round…','正在准备题目…')));
@@ -469,5 +495,5 @@ function mountDuel({studio,hash,open}){
   }
  }
  document.addEventListener('keydown',key);init();
- return ()=>{alive=false;clearInterval(soloClock);leaveLive();document.removeEventListener('keydown',key)};
+ return ()=>{alive=false;codeAbort.abort();clearInterval(soloClock);leaveLive();document.removeEventListener('keydown',key)};
 }
