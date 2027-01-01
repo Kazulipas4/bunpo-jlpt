@@ -61,7 +61,7 @@ for(const [topics,a,b] of daily){
  assert(!pairs.has(key),key);pairs.add(key);
 }
 for(const id of ids)assert(covered.get(id)>=2,id);
-for(const [level,min] of Object.entries({5:320,4:100,3:100,2:130}))assert(dailyCounts[level]>=min);
+for(const [level,min] of Object.entries({5:320,4:100,3:100,2:140}))assert(dailyCounts[level]>=min);
 console.log('Dia a dia',dailyCounts,covered.size,'aulas');
 for(const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
  if(!link.startsWith('#')&&link!=='./') assert(readFileSync(new URL(link.split('?')[0],root)).length>0);
