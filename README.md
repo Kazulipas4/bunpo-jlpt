@@ -4,6 +4,10 @@ Estude japonês do JLPT N5 ao N2 em [português](https://kazulipas4.github.io/bu
 
 Todas as 553 aulas incluem significado, formação, nota de uso e pelo menos um exemplo traduzido nos três idiomas. Em inglês e chinês, 590 exemplos têm tradução integrada e 14 aulas têm análise completa por trecho. Para as demais análises, use o tradutor local quando disponível ou abra o texto publicado no Google Tradutor. O link externo inclui o exemplo e os comentários da aula. Os exercícios usam frases com tradução disponível no idioma escolhido.
 
+Na versão em português, cada aula traz a aba **Dia a dia**. São 650 diálogos curtos, incluindo variações de uma mesma situação, com 320 no N5, 100 no N4, 100 no N3 e 130 no N2. Um diálogo pode ilustrar várias estruturas do mesmo nível. Busque, por exemplo, `昼まで寝るよ` ou `vou dormir até meio-dia` e abra a aula para ver a conversa, a leitura em hiragana e a tradução. Cada fala pode virar um cartão do Anki.
+
+Em **Praticar → Tipo de frase**, escolha **Dia a dia · Responder** ou **Dia a dia · Iniciar a conversa**. Compare sua fala com a sugestão e marque o que deseja repetir. O treino é de autoavaliação e aceita outras maneiras de dizer a mesma coisa.
+
 Os dicionários têm 232.883 grafias em japonês–português, 301.663 em japonês–inglês e 12.693 em japonês–chinês. Consulte as [fontes e licenças](dados/creditos.txt).
 
 | Nível de estudo | Tópicos |

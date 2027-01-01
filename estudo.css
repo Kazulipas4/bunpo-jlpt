@@ -120,3 +120,13 @@ details p{margin:9px 0}.sample{font-size:1.18rem}
 .readTracks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
 .readTracks .btn[aria-pressed=true]{background:var(--primary);color:var(--on);border-color:var(--primary)}
 @media(max-width:540px){.readTracks{gap:4px}.readTracks .btn{font-size:.83rem;flex:1;padding:4px 6px}}
+
+/* Conversas nas aulas e no treino */
+.talkHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.talkHead strong{margin-right:auto}
+.talkHead .btn,.talkLine .btn{font-size:.9rem;min-height:36px;padding:5px 12px}
+.talkLine{padding:15px 18px;margin:13px 0;border-radius:14px;background:var(--tint);overflow-wrap:anywhere}
+.talkLine+.talkLine{margin-left:6%;background:var(--paper);border:1px solid var(--line)}
+.talkLine .sentence{font-size:clamp(1.16rem,4vw,1.46rem);margin:6px 0;line-height:1.65}
+.talkLine .reading{font-size:1rem;line-height:1.55}
+.talkDraft{width:100%;max-width:100%;font:inherit;resize:vertical;padding:12px;border-radius:12px;color:var(--ink);background:var(--paper);border:1px solid var(--line)}
