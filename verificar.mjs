@@ -42,6 +42,27 @@ for(const lesson of data){
 }
 for(const l of '5432')assert(counts[l]>0);
 const html=read('index.html');
+const daily=JSON.parse(read('cotidiano.js').replace(/^const cotidiano = /,'').replace(/;\s*$/,''));
+assert(html.indexOf('src="cotidiano.js')>=0 && html.indexOf('src="cotidiano.js')<html.indexOf('src="app.js'));
+const covered=new Map(),pairs=new Set(),dailyCounts={};
+for(const [topics,a,b] of daily){
+ assert(topics.length && new Set(topics).size===topics.length);
+ const level=topics[0][1];
+ dailyCounts[level]=(dailyCounts[level]||0)+1;
+ for(const id of topics){
+  assert(ids.has(id) && id[1]===level,id);
+  covered.set(id,(covered.get(id)||0)+1);
+ }
+ for(const line of [a,b]){
+  assert(line.length===3 && line.every(s=>s.trim()&&!/[{}\[\]|]/.test(s)),line.join(' '));
+  assert(/^[ぁ-んー。！？、…「」・〜]+$/u.test(line[1]),line[1]);
+ }
+ const key=a[0]+'|'+b[0];
+ assert(!pairs.has(key),key);pairs.add(key);
+}
+for(const id of ids)assert(covered.get(id)>=2,id);
+for(const [level,min] of Object.entries({5:320,4:100,3:100,2:140}))assert(dailyCounts[level]>=min);
+console.log('Dia a dia',dailyCounts,covered.size,'aulas');
 for(const [,link] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
  if(!link.startsWith('#')&&link!=='./') assert(readFileSync(new URL(link.split('?')[0],root)).length>0);
 }

@@ -82,6 +82,84 @@ for(const id of ['grid','list'])$(id).onclick=()=>{list=id==='list';appearance()
 function norm(s){
  return s.toLowerCase().normalize('NFKC').replace(/[\u30a1-\u30f6]/g,x=>String.fromCharCode(x.charCodeAt(0)-96)).replace(/[a-zà-ž]+/gi,w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).replace(/[〜~～・\s（()）]/g,'');
 }
+// Diálogos em português ficam separados dos exemplos com análise por trecho.
+const everyday=typeof cotidiano!=='undefined' && uiLang==='pt'?cotidiano:[];
+const talksByLesson=new Map();
+for(const pair of everyday){
+ for(const id of pair[0]){
+  if(!talksByLesson.has(id))talksByLesson.set(id,[]);
+  talksByLesson.get(id).push(pair);
+ }
+}
+const talkText=pair=>norm(pair.slice(1).flat().join('|'));
+function turnCard(line,label,level,open=false){
+ const box=el('div','talkLine');
+ box.append(el('strong','kind',label),jp('p','sentence',line[0]));
+ const hint=el('details');
+ hint.open=open;
+ hint.append(el('summary','','Leitura e tradução'),jp('p','reading',line[1]),el('p','',line[2]),
+  button('Cartão da frase',()=>window.bunpo.card([...line,'','','Dia a dia · N'+level]),'btn','anki'));
+ box.append(hint);
+ return box;
+}
+function everydayPanel(host,a,rows,initial){
+ let cursor=initial;
+ function draw(){
+  const pair=rows[cursor],bar=el('div','talkHead');
+  bar.append(el('strong','','Dia a dia · '+(cursor+1)+' de '+rows.length));
+  if(rows.length>1){
+   for(const [label,delta] of [['Anterior',-1],['Seguinte',1]]){
+    bar.append(button(label,()=>{
+     cursor=(cursor+delta+rows.length)%rows.length;
+     draw();
+     host.querySelectorAll('.talkHead button')[delta===1?1:0].focus({preventScroll:true});
+    }));
+   }
+  }
+  host.replaceChildren(bar,turnCard(pair[1],'A',a.level,true),turnCard(pair[2],'B',a.level,true));
+  host.append(button('Treinar estas conversas',()=>talkRound(shuffled(rows),false,a),'btn primary'));
+ }
+ draw();
+}
+function talkRound(rows,invert,origin){
+ let index=0;
+ const again=[];
+ function show(){
+  const pair=rows[index],level=pair[0][0][1];
+  modal('Dia a dia · N'+level+' · '+(index+1)+' de '+rows.length,invert?'Como começar esta conversa?':'Como você responderia?');
+  body.append(el('p','muted','Fale em voz alta ou escreva em japonês. Depois, compare com uma possibilidade.'),
+   turnCard(pair[invert?2:1],invert?'Resposta de B':'Fala de A',level));
+  const draft=el('textarea','talkDraft');
+  draft.placeholder='Sua fala em japonês (opcional)';
+  draft.setAttribute('aria-label',draft.placeholder);
+  draft.lang='ja';draft.rows=2;
+  body.append(draft);
+  const reveal=button('Conferir sugestão',()=>{
+   reveal.parentElement.remove();
+   const sample=turnCard(pair[invert?1:2],invert?'Uma fala possível de A':'Uma resposta possível de B',level,true);
+   body.append(sample);
+   const controls=actionRow(button('Quero repetir',()=>mark(true)),button('Consegui',()=>mark(false),'btn primary'));
+   body.append(el('h3','','Estruturas da conversa'));
+   for(const id of pair[0]){
+    const a=byId.get(id);
+    body.append(el('p','',a.term+' · '+a.meaning));
+   }
+   controls.lastChild.focus({preventScroll:true});
+   sample.scrollIntoView({block:'nearest'});
+  },'btn primary');
+  actionRow(reveal);
+ }
+ function mark(retry){
+  if(retry)again.push(rows[index]);
+  if(++index<rows.length)return show();
+  modal('Dia a dia','Rodada concluída');
+  body.append(el('p','',rows.length+' conversas · '+again.length+' para repetir'));
+  if(again.length)actionRow(button('Repetir as difíceis',()=>talkRound(again,invert,origin),'btn primary'));
+  actionRow(button('Inverter os papéis',()=>talkRound(rows,!invert,origin)),button(origin?'Voltar à aula':'Novo treino',()=>origin?lesson(origin):practice()));
+ }
+ if(rows.length)show();
+}
+
 const contexts={
  ...(typeof extras5==='object'&&extras5),...(typeof extras4==='object'&&extras4),
  ...(typeof extras3==='object'&&extras3),...(typeof extras2==='object'&&extras2)
@@ -90,7 +168,7 @@ for(const a of aulas){
  a.examples.push(...(contexts[a.id]||[]));
  if(uiLang!=='pt')localLesson(a);
  a.key=norm(a.term);a.roman=norm(a.romaji);
- a.index=norm([a.term,a.romaji,a.meaning,a.pattern,a.note,...a.examples.flatMap(e=>e.slice(0,3).concat(e[4]||''))].join('|'));
+ a.index=norm([...(talksByLesson.get(a.id)||[]).map(talkText),a.term,a.romaji,a.meaning,a.pattern,a.note,...a.examples.flatMap(e=>e.slice(0,3).concat(e[4]||''))].join('|'));
 }
 function badge(a){const b=el('span','badge','N'+a.level);b.dataset.l=a.level;return b}
 function sentence(a,text,cls){
@@ -301,7 +379,9 @@ function lesson(a){
  const tabs=el('div','exampleTabs'),panel=el('section','examplePanel');
  tabs.setAttribute('role','group');tabs.setAttribute('aria-label',L10n('Escolher frase'));
  body.append(el('h3','',L10n('Frases em contexto')),tabs,panel);
- const query=norm(input.value.trim()),examples=a.examples;
+ const query=norm(input.value.trim().replace(/^(?:jlpt\s*)?n[2-5](?:\s+|$)/i,'').replace(/[。！？?!]/g,'')),examples=a.examples;
+ const conversations=talksByLesson.get(a.id)||[];
+ const dailyMatch=query&&!a.key.includes(query)&&!a.roman.includes(query)?conversations.findIndex(pair=>talkText(pair).includes(query)):-1;
  const firstLong=examples.findIndex(e=>e.length>4);
  const match=query&&!a.key.includes(query)&&!a.roman.includes(query)
    ? examples.findIndex(e=>norm([...e.slice(0,3),e[4]||''].join('|')).includes(query)) : -1;
@@ -309,6 +389,11 @@ function lesson(a){
   const example=examples[i];
   Array.from(tabs.children).forEach((b,j)=>pressed(b,i===j));
   panel.replaceChildren();panel.setAttribute('aria-label',L10n('Frase ')+(i+1)+L10n(' de ')+examples.length);
+  if(i===examples.length){
+   panel.setAttribute('aria-label','Conversas do dia a dia');
+   everydayPanel(panel,a,conversations,Math.max(0,dailyMatch));
+   return;
+  }
   explain(a,example,panel);
   panel.append(compareVerbs(example[0]));
  }
@@ -316,7 +401,8 @@ function lesson(a){
   const name=e.length>4?(i===firstLong?L10n('Frase longa'):L10n('Outro uso')):(firstLong>1?L10n('Base ')+(i+1):L10n('Frase base'));
   tabs.append(button(name,()=>show(i),'btn'));
  });
- show(match>=0?match:uiLang==='pt'?Math.max(0,firstLong):0);
+ if(conversations.length)tabs.append(button('Dia a dia ('+conversations.length+')',()=>show(examples.length),'btn'));
+ show(match>=0?match:dailyMatch>=0?examples.length:uiLang==='pt'?Math.max(0,firstLong):0);
  const next=results[results.indexOf(a)+1];
  function check(){
   const b=button(done.has(a.id)?L10n('Estudado'):L10n('Marcar como estudado'),()=>{toggle(done,a.id);render(false);const other=check();b.replaceWith(other);other.focus({preventScroll:true})},'btn primary','check');
@@ -352,6 +438,7 @@ $('info').onclick=()=>{
  modal('Bunpō',L10n('Sobre a biblioteca'));
  body.append(el('p','',L10n('Os níveis N5 a N2 são referências de estudo. O JLPT não divulga uma lista oficial fechada de gramática. Um mesmo padrão pode aparecer em níveis diferentes conforme o material didático.')),
  el('h3','',L10n('Como estudar')),el('p','',L10n('Procure uma expressão, sua leitura em letras latinas ou um significado. Abra uma aula e alterne entre a frase base e os dois exemplos comentados. Cada exemplo novo tem uma leitura em kana e uma análise de tempo e aspecto. Abra “Comparar tempos verbais” para praticar as formas simples e polidas. Depois, pratique com questões de tradução.')),
+ ...(everyday.length?[el('p','muted','Na aba Dia a dia, alterne entre diálogos, abra a leitura e pratique respostas. Em Praticar, selecione Dia a dia para iniciar uma conversa ou responder.')]:[]),
  el('h3','',L10n('Privacidade')),el('p','',L10n('O navegador guarda o progresso, os salvos, as preferências e o mapeamento de campos do Anki. O AnkiConnect é acessado no computador somente por solicitação. A busca é local. A escrita salva localmente os kanjis concluídos e a melhor pontuação de cada um. Traços adicionais são consultados no KanjiVG pelo GitHub, que recebe o código do caractere. Limpar os dados do site apaga as preferências e o progresso.')));
 };
 function shuffled(items){
@@ -360,17 +447,36 @@ function shuffled(items){
  return copy;
 }
 function practice(){
- modal(L10n('Praticar'),L10n('Treino de tradução'));
- body.append(el('p','muted',L10n('Leia cada frase em japonês e escolha a tradução. Confira a explicação após responder.')));
+ modal(L10n('Praticar'),everyday.length?'Tradução e conversa':L10n('Treino de tradução'));
+ body.append(el('p','muted',everyday.length?'Escolha uma modalidade de Dia a dia para praticar os dois lados da conversa ou treine a tradução das frases.':L10n('Leia cada frase em japonês e escolha a tradução. Confira a explicação após responder.')));
  const groups=[['',L10n('Todos os níveis')],...levels.map(n=>[n,'JLPT N'+n])];
  if(saved.size)groups.push(['saved',L10n('Salvos (')+saved.size+')']);
  if(done.size)groups.push(['done',L10n('Estudados (')+done.size+')']);
  const g=choice('group',L10n('Conteúdo'),groups,onlySaved&&saved.size?'saved':level);
  const type=choice('exampleType',L10n('Tipo de frase'),[['mix',L10n('Todas as frases')],['long',L10n('Frases longas')],['context',L10n('Com análise de tempo e aspecto')],['base',L10n('Frases base')]],'mix');
  if(uiLang!=='pt')body.append(el('p','muted',bilingual('Practice uses examples translated into English, including those translated on this device during this session.','练习仅使用已有中文译文的例句，包括本次在设备上翻译的例句。')));
+ if(everyday.length){
+  const select=type;
+  select.add(new Option('Dia a dia · Responder','reply'));
+  select.add(new Option('Dia a dia · Iniciar a conversa','ask'));
+ }
  const count=choice('size' ,L10n('Questões por rodada'),[['5',L10n('Até 5')],['10',L10n('Até 10')],['20',L10n('Até 20')]],'5');
  actionRow(button(L10n('Iniciar treino'),()=>{
  const pool=aulas.filter(a=>!g.value||a.level===g.value||(g.value==='saved'&&saved.has(a.id))||(g.value==='done'&&done.has(a.id)));
+ if(type.value==='reply'||type.value==='ask'){
+  const selected=new Set(pool.map(a=>a.id));
+  const candidates=shuffled(everyday.filter(pair=>pair[0].some(id=>selected.has(id))));
+  const seen=new Set(),batch=[];
+  for(const pair of candidates){
+   const cue=pair[type.value==='reply'?1:2][0];
+   if(seen.has(cue))continue;
+   seen.add(cue);batch.push(pair);
+   if(batch.length>=Number(count.value))break;
+  }
+  if(batch.length)talkRound(batch,type.value==='ask');
+  else body.append(el('p','muted','Não há conversas para este filtro.'));
+  return;
+ }
  const pick=a=>{
   const options=a.examples.filter(e=>e[2]&&(type.value==='mix'||(type.value==='base'?!e[4]:!!e[4])));
   return type.value==='long'?options[0]:shuffled(options)[0];

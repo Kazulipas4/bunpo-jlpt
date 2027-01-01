@@ -56,6 +56,35 @@ try{
   assert.equal(await run('return document.querySelector(".acMetrics strong").textContent'),String(expected));
   console.log(lang,width,'px · navegação, kana, estatísticas e histórico OK');
  }
+ await call('/url',{url:'http://127.0.0.1:8732/?lang=pt'});
+ await until('return document.querySelector("[data-open]")');
+ const click=selector=>run('document.querySelector(arguments[0]).click()',selector);
+ await run('const q=document.querySelector("#query");q.value="昼まで寝るよ";q.dispatchEvent(new Event("input",{bubbles:true}))');
+ await click('[data-open="n5-1"]');
+ assert.equal(await run('return document.querySelectorAll(".examplePanel .talkLine").length'),2);
+ assert.equal(await run('return document.querySelector(".talkLine .sentence").textContent'),'今日は休み？');
+ await click('.talkHead button:last-child');
+ assert.equal(await run('return document.querySelector(".talkLine .sentence").textContent'),'今日は仕事？');
+ await click('.examplePanel .primary');
+ await until('return document.querySelector(".talkDraft")');
+ assert.equal(await run('return document.querySelectorAll(".talkLine").length'),1);
+ await click('#body .actions .primary');
+ assert.equal(await run('return document.querySelectorAll(".talkLine").length'),2);
+ assert.equal(await run('return document.querySelector("#dialog").scrollWidth<=document.querySelector("#dialog").clientWidth'),true);
+ await click('#body .actions .primary');
+ assert.equal(await run('return document.querySelectorAll(".talkLine").length'),1);
+ await click('#close');
+ await click('#practice');
+ await run('document.querySelector("#group").value="2";document.querySelector("#exampleType").value="ask"');
+ await click('#body .actions .primary');
+ assert.match(await run('return document.querySelector("#meta").textContent'),/N2/);
+ assert.match(await run('return document.querySelector(".talkLine").textContent'),/Resposta de B/);
+ await click('#body .actions .primary');
+ const sentence=await run('return document.querySelectorAll(".talkLine .sentence")[1].textContent');
+ await run('document.querySelectorAll(".talkLine .btn")[1].click()');
+ await until('return document.querySelector(".wordEntry")');
+ assert.equal(await run('return document.querySelector(".wordEntry").value'),sentence);
+ console.log('Dia a dia · busca, aula, resposta, pergunta e cartão OK');
 }finally{
  if(id)await request('/session/'+id,undefined,'DELETE').catch(()=>{});
  driver.kill();http.kill();
