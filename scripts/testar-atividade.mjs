@@ -89,6 +89,40 @@ try{
  await until('return document.querySelector(".wordEntry")');
  assert.equal(await run('return document.querySelector(".wordEntry").value'),sentence);
  console.log('Dia a dia · busca, aula, resposta, pergunta e cartão OK');
+ // Exercite eventos de toque reais no quadro em largura de celular.
+ await run('window.bunpo.write("一")');
+ await until('return document.querySelector(".inkPractice canvas") && document.querySelector(".inkSeal")?.textContent==="一"');
+ const cdp=(cmd,params)=>call('/goog/cdp/execute',{cmd,params});
+ await cdp('Emulation.setTouchEmulationEnabled',{enabled:true});
+ async function swipe(points){
+  await run('document.querySelector(".inkPractice canvas").scrollIntoView({block:"center",behavior:"instant"})');
+  const rect=await run('const r=document.querySelector(".inkPractice canvas").getBoundingClientRect();return [r.left,r.top,r.width,r.height]');
+  for(const [i,[x,y]] of points.entries()){
+   const point={x:rect[0]+x*rect[2]/109,y:rect[1]+y*rect[3]/109,id:1};
+   await cdp('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[point]});
+  }
+  await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ }
+ const horizontal=[[12,54],[26,54],[45,53],[65,51],[82,50],[97,50]];
+ await swipe([...horizontal].reverse());
+ assert.equal(await run('return document.querySelector(".inkMessage").dataset.kind'),'retry');
+ await swipe(horizontal);
+ await until('return !document.querySelector(".inkResult").hidden');
+ await click('.inkTools button:first-child');
+ assert.equal(await run('return document.querySelector(".inkResult").hidden'),true);
+ await click('.inkTools button:nth-child(2)');
+ assert.equal(await run('return document.querySelector(".inkResult").hidden'),false);
+ await click('.inkModes button:nth-child(2)');
+ await swipe(horizontal);
+ await until('return !document.querySelector(".inkResult").hidden');
+ await click('.inkModes button:last-child');
+ await swipe([[15,46],[52,45],[94,44]]);
+ await swipe([[52,11],[52,48],[52,94]]);
+ await until('return [...document.querySelectorAll(".inkCandidates button")].some(b=>b.textContent==="十")');
+ assert.equal(await run('return document.querySelector(".inkPractice").scrollWidth<=document.querySelector(".inkPractice").clientWidth'),true);
+ await run('[...document.querySelectorAll(".inkCandidates button")].find(b=>b.textContent==="十").click()');
+ await until('return document.querySelector("#hits") && document.querySelector("#query").value==="十"');
+ console.log('Escrita · toque, sentido, desfazer, refazer, memória, sugestões e dicionário OK');
 }finally{
  if(id)await request('/session/'+id,undefined,'DELETE').catch(()=>{});
  driver.kill();http.kill();
