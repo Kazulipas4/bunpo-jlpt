@@ -59,6 +59,10 @@ try{
  await call('/url',{url:'http://127.0.0.1:8732/?lang=pt'});
  await until('return document.querySelector("[data-open]")');
  const click=selector=>run('document.querySelector(arguments[0]).click()',selector);
+ await run('const q=document.querySelector("#query");q.value="entrar na chamada";q.dispatchEvent(new Event("input",{bubbles:true}))');
+ await click('[data-open="n5-73"]');
+ assert.deepEqual(await run('return [...document.querySelectorAll(".examplePanel .talkLine .sentence")].map(t=>t.textContent)'),['通話に入る？','マイクをつないでからにしよう。']);
+ await click('#close');
  await run('const q=document.querySelector("#query");q.value="昼まで寝るよ";q.dispatchEvent(new Event("input",{bubbles:true}))');
  await click('[data-open="n5-1"]');
  assert.equal(await run('return document.querySelectorAll(".examplePanel .talkLine").length'),2);
