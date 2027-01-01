@@ -12,7 +12,7 @@ for(const [, ...items] of colecoes)for(const item of items){
  const [key,word,reading,...pt]=item.split(' ');
  inkWords.set(key,[word,reading,L10n(pt.join(' '))]);
 }
-const inkPrefs={mode:0,grid:true,speed:1,pack:0,brush:0};
+const inkPrefs={mode:0,grid:true,speed:1,pack:0,brush:0,precision:1};
 const scoreKey='bunpo.escrita.v1';
 let inkRecords={};
 try{
@@ -20,31 +20,94 @@ try{
  if(saved&&typeof saved==='object'&&!Array.isArray(saved))inkRecords=saved;
 }catch{}
 
-// Compare caminhos com o mesmo intervalo de distância, independente da velocidade do gesto.
-function checkStroke(points,line){
- const lengths=[0];
- for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
- const len=lengths.at(-1),total=line.getTotalLength();
- const distance=([x,y],p)=>Math.hypot(x-p.x,y-p.y);
- const start=line.getPointAtLength(0),end=line.getPointAtLength(total);
- const first=distance(points[0],start),last=distance(points.at(-1),end);
- if(len<total*.18)return L10n('Arraste até o fim do traço.');
- if(first+last>distance(points[0],end)+distance(points.at(-1),start)+8)return L10n('Sentido invertido. Comece pela outra ponta.');
- if(first>12)return L10n('Ajuste o ponto de partida deste traço.');
- if(len<total*.60)return L10n('Ficou curto. Estenda um pouco mais.');
- if(len>total*1.8)return L10n('Faça só um traço antes de levantar a mão.');
- if(last>14)return L10n('Confira a posição da ponta final.');
- let sum=0,j=1,max=0;
- for(let n=0;n<=24;n++){
-  const travel=len*n/24;
-  while(j<lengths.length-1&&lengths[j]<travel)j++;
-  const factor=(travel-lengths[j-1])/(lengths[j]-lengths[j-1]||1);
-  const p=points[j-1].map((x,k)=>x+(points[j][k]-x)*factor);
-  const error=distance(p,line.getPointAtLength(total*n/24));
-  sum+=error;max=Math.max(max,error);
+// Meça a distância percorrida, sem depender da velocidade ou da taxa de eventos.
+const strokeCache=new WeakMap();
+function strokeModel(line){
+ let model=strokeCache.get(line);
+ if(!model){
+  const total=line.getTotalLength();
+  const samples=Array.from({length:33},(_,i)=>{
+   const {x,y}=line.getPointAtLength(total*i/32);
+   return [x,y];
+  });
+  model={total,samples};strokeCache.set(line,model);
  }
- if(sum/25>8||max>16)return L10n('Ajuste a curva ou a posição. Tente seguir o modelo.');
- return Math.max(1,Math.round(100-sum/25*4-Math.abs(1-len/total)*14));
+ return model;
+}
+function inkDistance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function cleanStroke(points,radius){
+ // Simplificação por desvio perpendicular. Mantém cantos e as duas pontas.
+ // Só suavize vizinhos próximos. Uma amostra esparsa pode ser uma
+ // quina intencional e não deve ser arredondada pelo filtro.
+ const last=points.length-1;
+ points=points.map(([x,y],i)=>{
+  if(!i||i===last)return points[i];
+  let sx=x*3,sy=y*3,n=3;
+  for(const step of [-1,1])for(let k=1;k<=3;k++){
+   const p=points[i+step*k];
+   if(!p||(p[0]-x)**2+(p[1]-y)**2>5)break;
+   const w=4-k;sx+=w*p[0];sy+=w*p[1];n+=w;
+  }
+  return [sx/n,sy/n];
+ });
+ const keep=new Uint8Array(points.length),stack=[0,last];
+ keep[0]=keep[last]=1;
+ while(stack.length){
+  const b=stack.pop(),a=stack.pop(),[x,y]=points[a],dx=points[b][0]-x,dy=points[b][1]-y;
+  const len2=dx*dx+dy*dy||1;
+  let best=radius*radius,pivot=-1;
+  for(let i=a+1;i<b;i++){
+   const u=points[i][0]-x,v=points[i][1]-y,t=Math.max(0,Math.min(1,(u*dx+v*dy)/len2));
+   const d=(u-t*dx)**2+(v-t*dy)**2;
+   if(d>best){best=d;pivot=i}
+  }
+  if(pivot>=0){keep[pivot]=1;stack.push(a,pivot,pivot,b)}
+ }
+ return points.filter((_,i)=>keep[i]);
+}
+function checkStroke(points,line,precision=1){
+ const {total,samples}=strokeModel(line);
+ const short=L10n('Arraste até o fim do traço.');
+ if(points.length<2||!(total>0)||points.some(([x,y])=>!Number.isFinite(x)||!Number.isFinite(y)))return short;
+ const slack=[1.24,1,.76][precision]||1;
+ const path=cleanStroke(points,Math.min(1.15,Math.max(.55,total*.032)));
+ const lengths=[0];
+ for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+inkDistance(path[i-1],path[i]));
+ const len=lengths.at(-1),ratio=len/total;
+ if(ratio<.22||len<.5)return short;
+ const first=inkDistance(path[0],samples[0]),last=inkDistance(path.at(-1),samples.at(-1));
+ let offsetX=0,offsetY=0,j=1,backward=0,forward=0;
+ const deltas=[];
+ for(let i=0;i<=32;i++){
+  const travel=len*i/32;
+  while(j<lengths.length-1&&lengths[j]<travel)j++;
+  const t=(travel-lengths[j-1])/(lengths[j]-lengths[j-1]||1);
+  const x=path[j-1][0]+(path[j][0]-path[j-1][0])*t;
+  const y=path[j-1][1]+(path[j][1]-path[j-1][1])*t;
+  const dx=x-samples[i][0],dy=y-samples[i][1];
+  deltas.push([dx,dy]);offsetX+=dx;offsetY+=dy;
+  forward+=dx*dx+dy*dy;
+  backward+=(x-samples[32-i][0])**2+(y-samples[32-i][1])**2;
+ }
+ // A comparação nas duas direções funciona também para curvas quase fechadas.
+ if(backward<forward)return L10n('Sentido invertido. Comece pela outra ponta.');
+ const span=Math.min(1,total/42),shift=Math.hypot(offsetX,offsetY)/33;
+ const limit=(7.4+3*span)*slack;
+ if(first>limit*1.42)return L10n('Ajuste o ponto de partida deste traço.');
+ if(ratio<1-.45*slack)return L10n('Ficou curto. Estenda um pouco mais.');
+ if(ratio>1+.65*slack)return L10n('Faça só um traço antes de levantar a mão.');
+ if(last>limit*1.55)return L10n('Confira a posição da ponta final.');
+ // Separe um deslocamento uniforme da mudança de forma, sem liberar o traço
+ // para qualquer região do quadro. Desvios locais grandes ainda são erros.
+ let shape=0,worst=0;
+ for(const [x,y] of deltas){
+  const d=Math.hypot(x-offsetX/33,y-offsetY/33);
+  shape+=d;worst=Math.max(worst,d);
+ }
+ shape/=33;
+ if(shift>limit||shape>(2.2+4.9*span)*slack||worst>(4.9+9*span)*slack)
+  return L10n('Ajuste a curva ou a posição. Tente seguir o modelo.');
+ return Math.max(1,Math.round(100-Math.hypot(shift*2.7,shape*4)-Math.abs(1-ratio)*17));
 }
 function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,embedded,sequence}){
  const {button,el,jp,toast}=window.bunpo;
@@ -151,24 +214,27 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
   thumb.append(svgNode('path',{d,class:'inkHot'}));b.append(thumb,el('small','',String(i+1)));
   b.setAttribute('aria-label',L10n('Ver traço ')+(i+1));thumbnails.append(b);return b;
  });
+ let displayed=-1;
  function display(i,t=1){
   step=i;fraction=t;
-  pathNodes.forEach((p,k)=>{
+  if(displayed!==i)pathNodes.forEach((p,k)=>{
    p.setAttribute('class',k===i?'inkHot':'inkSolid');
    p.setAttribute('visibility',k>i||k===i&&t===0?'hidden':'visible');
-   if(k===i){p.setAttribute('stroke-dasharray',lengths[k]+' '+lengths[k]);p.setAttribute('stroke-dashoffset',(1-t)*lengths[k])}
+   if(k===i)p.setAttribute('stroke-dasharray',lengths[k]+' '+lengths[k]);
    else p.removeAttribute('stroke-dasharray');
   });
+  displayed=i;
+  pathNodes[i].setAttribute('visibility',t===0?'hidden':'visible');
+  pathNodes[i].setAttribute('stroke-dashoffset',(1-t)*lengths[i]);
   const point=pathNodes[i].getPointAtLength(lengths[i]*t);
   dot.setAttribute('cx',point.x);dot.setAttribute('cy',point.y);dot.setAttribute('visibility',t<1?'visible':'hidden');
+  if(frames[i].getAttribute('aria-pressed')==='true')return;
   status.textContent=L10n('Traço ')+(i+1)+L10n(' de ')+N;
   back.disabled=i===0;forward.disabled=i===N-1;
-  if(frames[i].getAttribute('aria-pressed')!=='true'){
-   frames.forEach((b,k)=>press(b,i===k));
-   const b=frames[i],start=b.offsetLeft;
-   if(start<thumbnails.scrollLeft||start+b.offsetWidth>thumbnails.scrollLeft+thumbnails.clientWidth)
-    thumbnails.scrollLeft=start-thumbnails.clientWidth/2+b.offsetWidth/2;
-  }
+  frames.forEach((b,k)=>press(b,i===k));
+  const b=frames[i],start=b.offsetLeft;
+  if(start<thumbnails.scrollLeft||start+b.offsetWidth>thumbnails.scrollLeft+thumbnails.clientWidth)
+   thumbnails.scrollLeft=start-thumbnails.clientWidth/2+b.offsetWidth/2;
  }
  function stop(){
   cancelAnimationFrame(frame);playing=false;lastTime=0;
@@ -208,6 +274,59 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
   const b=button(text,()=>{if(mode===i)return;inkPrefs.mode=mode=i;reset()},'inkMode');
   b.disabled=!N&&i!==2;tabs.append(b);return b;
  });
+ const tr=(pt,en,zh)=>uiLang==='pt'?pt:bilingual(en,zh);
+ const sensitivity=el('select','inkSpeed');
+ const precisionLabel=el('label','inkPrecision',tr('Tolerância','Tolerance','容错度'));
+ for(const [i,label] of [
+  tr('Maior','High','较高'),tr('Normal','Normal','标准'),tr('Menor','Low','较低')
+ ].entries())sensitivity.append(new Option(label,i));
+ sensitivity.value=String(inkPrefs.precision);
+ sensitivity.onchange=()=>{inkPrefs.precision=Number(sensitivity.value)};
+ precisionLabel.append(sensitivity);
+ const suggestions=box('inkMatches');
+ suggestions.setAttribute('aria-live','polite');
+ const freeTip=tr('Desenhe um caractere para ver sugestões.','Draw one character to see suggestions.','写一个字查看候选。');
+ let finder,delaySearch,revision=0;
+ function clearSearch(){
+  clearTimeout(delaySearch);revision++;
+  suggestions.hidden=true;suggestions.replaceChildren();
+ }
+ function failedSearch(){
+  finder?.terminate();finder=null;
+  if(mode!==2||!trace.length)return;
+  suggestions.hidden=false;
+  suggestions.replaceChildren(el('span','',tr('Não foi possível carregar os modelos.','Could not load models.','无法加载模型。')),
+   button(tr('Tentar de novo','Retry','重试'),searchInk,'inkButton'));
+ }
+ function searchInk(){
+  clearSearch();
+  if(mode!==2||!trace.length||trace.length>40)return;
+  const id=revision;
+  delaySearch=setTimeout(()=>{
+   suggestions.hidden=false;
+   suggestions.textContent=tr('Comparando traços…','Comparing strokes…','正在比对笔画…');
+   try{
+    if(!finder){
+     finder=new Worker('reconhecer.js?v=1');
+     finder.onerror=failedSearch;
+     finder.onmessage=({data})=>{
+      if(data.id!==revision||mode!==2)return;
+      if(data.error){failedSearch();return}
+      if(!data.chars.length){suggestions.textContent=freeTip;return}
+      const label=tr('Toque para consultar no dicionário','Tap to look up in the dictionary','点击查词典');
+      const candidates=box('inkCandidates');
+      for(const ch of data.chars){
+       const b=button(ch,()=>window.bunpo.lookup(ch),'inkPick');
+       b.lang='ja';b.title=label+' · '+ch;
+       candidates.append(b);
+      }
+      suggestions.replaceChildren(el('span','',label),candidates);
+     };
+    }
+    finder.postMessage({id,lines:trace.map(s=>s.points)});
+   }catch{failedSearch()}
+  },280);
+ }
  const undo=circle(L10n('Desfazer'),'back',()=>{if(trace.length){future.push(trace.pop());afterEdit()}});
  const redo=circle(L10n('Refazer'),'redo',()=>{if(future.length){trace.push(future.pop());afterEdit()}});
  const grid=circle(L10n('Alternar grade'),'grid',()=>{inkPrefs.grid=!inkPrefs.grid;setGrid()});
@@ -246,10 +365,11 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
   if(!showing)stop();
  }
  const tools=box('inkTools',undo,redo,brush,grid,replay,tip,clean);
- sheet.append(pad);practice.append(box('inkCaption',tabs,count),meter,sheet,msg,tools,result);
- const help=el('p','inkFooter',L10n('A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.')+(kana?'':L10n(' 188 modelos locais e mais via GitHub.').replace('188','989')));
+ sheet.append(pad);practice.append(box('inkCaption',tabs,count),meter,sheet,msg,precisionLabel,suggestions,tools,result);
+ const help=el('p','inkFooter',L10n('A avaliação compara a posição, o sentido, o comprimento e a forma do traço. A pontuação é aproximada. Traços do KanjiVG · CC BY-SA 3.0.'));
  studio.append(help);
  function say(text,kind=''){msg.textContent=text;msg.dataset.kind=kind}
+ const brushWidth=()=>[2.9,4.1,1.8][inkPrefs.brush];
  function renderTrace(points,color,width){
   if(!points.length)return;
   ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=width;
@@ -267,7 +387,7 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
   colors={ink:style.getPropertyValue('--ink').trim(),accent:style.getPropertyValue('--accent').trim()};
  }
  syncColors();
- function paint(visible){
+ function paint(visible,includeGesture=true){
   const {ink,accent}=colors;
   ctx.clearRect(0,0,109,109);
   const i=trace.length;
@@ -281,15 +401,16 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(a.x,a.y,2.45,0,Math.PI*2);ctx.fill();
    ctx.save();ctx.translate(b.x,b.y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(-2,-2.7);ctx.lineTo(-2,2.7);ctx.closePath();ctx.fill();ctx.restore();
   }
-  const width=[2.9,4.1,1.8][inkPrefs.brush];
+  const width=brushWidth();
   for(const segment of visible||trace.map(s=>s.points))renderTrace(segment,ink,width);
-  renderTrace(flash,accent,width);renderTrace(writing,ink,width);
+  renderTrace(flash,accent,width);if(includeGesture)renderTrace(writing,ink,width);
  }
  function controls(){
   undo.disabled=replay.disabled=!trace.length;redo.disabled=!future.length;
   tip.hidden=mode===2;tip.disabled=trace.length>=N;
   count.textContent=mode===2?trace.length+L10n(' traços'):trace.length+' / '+N;
-  meter.hidden=mode===2;meter.value=trace.length;
+  meter.hidden=precisionLabel.hidden=mode===2;meter.value=trace.length;
+  searchInk();
   result.hidden=mode===2||trace.length!==N;
   if(!result.hidden){
    const average=Math.round(trace.reduce((sum,entry)=>sum+entry.score,0)/N);
@@ -302,38 +423,59 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
  }
  function cancelGesture(){
   pointer=null;writing=[];flash=[];clearTimeout(feedbackTimer);cancelAnimationFrame(replayFrame);
+  cancelAnimationFrame(drawFrame);drawFrame=0;
  }
  function afterEdit(){
   cancelGesture();hint=false;if(mode===1)reveal(false);
-  say(mode===2?L10n('Escreva como preferir.'):L10n('Continue a partir do traço ')+Math.min(trace.length+1,N)+'.');
+  say(mode===2?freeTip:L10n('Continue a partir do traço ')+Math.min(trace.length+1,N)+'.');
   controls();paint();
  }
  function reset(){
   cancelGesture();trace=[];future=[];hint=false;reveal(false);
   modes.forEach((b,i)=>press(b,i===mode));
-  say([L10n('Comece no ponto vermelho e siga a seta.'),L10n('Escreva de memória. Use a pista se precisar.'),L10n('Escrita livre, sem correção automática.')][mode]);
+  say([L10n('Comece no ponto vermelho e siga a seta.'),L10n('Escreva de memória. Use a pista se precisar.'),freeTip][mode]);
   controls();paint();
  }
- function position(e){
+ // Guarde a camada pronta durante o gesto. Cada quadro redesenha apenas
+ // o traço atual, mesmo que o navegador entregue vários eventos de uma vez.
+ let drawFrame=0;
+ const base=document.createElement('canvas');base.width=base.height=pad.width;
+ const layer=base.getContext('2d');
+ function captureBase(){
+  paint(undefined,false);
+  layer.clearRect(0,0,base.width,base.height);layer.drawImage(pad,0,0);
+ }
+ function drawGesture(){
+  drawFrame=0;
+  ctx.clearRect(0,0,109,109);ctx.drawImage(base,0,0,109,109);
+  renderTrace(writing,colors.ink,brushWidth());
+ }
+ function record(e,coalesced=false){
   const r=pad.getBoundingClientRect();
-  return [(e.clientX-r.left)*109/r.width,(e.clientY-r.top)*109/r.height];
+  if(!r.width||!r.height)return;
+  const add=evt=>{
+   const x=(evt.clientX-r.left)*109/r.width,y=(evt.clientY-r.top)*109/r.height;
+   const prev=writing.at(-1);
+   if(!prev||Math.hypot(x-prev[0],y-prev[1])>.15)writing.push([x,y]);
+  };
+  if(coalesced)for(const evt of e.getCoalescedEvents?.()||[])add(evt);
+  add(e);
  }
  pad.onpointerdown=e=>{
   if(pointer!==null||e.button!==0||mode!==2&&trace.length===N)return;
-  cancelGesture();pointer=e.pointerId;pad.setPointerCapture(pointer);writing=[position(e)];paint();
+  cancelGesture();clearSearch();pointer=e.pointerId;pad.setPointerCapture(pointer);
+  captureBase();record(e);drawGesture();
  };
  pad.onpointermove=e=>{
   if(e.pointerId!==pointer)return;
-  for(const evt of e.getCoalescedEvents?.()||[e]){
-   const xy=position(evt),prev=writing.at(-1);
-   if(Math.hypot(xy[0]-prev[0],xy[1]-prev[1])>.15)writing.push(xy);
-  }
-  paint();
+  record(e,true);
+  if(!drawFrame)drawFrame=requestAnimationFrame(drawGesture);
  };
  pad.onpointerup=e=>{
   if(e.pointerId!==pointer)return;
-  pointer=null;writing.push(position(e));
-  const score=mode===2?0:checkStroke(writing,pathNodes[trace.length]);
+  cancelAnimationFrame(drawFrame);drawFrame=0;pointer=null;record(e);
+  if(!writing.length){paint();searchInk();return}
+  const score=mode===2?0:checkStroke(writing,pathNodes[trace.length],inkPrefs.precision);
   if(typeof score==='string'){
    flash=writing;say(score,'retry');
    feedbackTimer=setTimeout(()=>{flash=[];paint()},600);
@@ -344,8 +486,8 @@ function mountWriting({studio,c,paths,chars,isUnknown,choose,lookup,card,kana,em
   }
   writing=[];controls();paint();
  };
- pad.onlostpointercapture=pad.onpointercancel=e=>{if(pointer===e.pointerId){cancelGesture();paint()}};
+ pad.onlostpointercapture=pad.onpointercancel=e=>{if(pointer===e.pointerId){cancelGesture();paint();searchInk()}};
  setGrid();reset();
- const observer=new MutationObserver(()=>{syncColors();paint()});observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
- return ()=>{observer.disconnect();stop();cancelGesture()};
+ const observer=new MutationObserver(()=>{syncColors();if(pointer===null)paint();else{captureBase();drawGesture()}});observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ return ()=>{observer.disconnect();stop();cancelGesture();clearSearch();finder?.terminate()};
 }

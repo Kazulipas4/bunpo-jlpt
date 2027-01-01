@@ -26,6 +26,12 @@ São 553 tópicos, 1.679 exemplos e 6.383 trechos comentados em português. Os n
 - Em **Praticar**, escolha o conteúdo e a duração da rodada. Depois de responder, confira a tradução e a análise de cada trecho. Você pode refazer as questões que errou.
 - Os favoritos, o progresso e as preferências ficam no navegador atual. Limpar os dados do site apaga essas informações.
 
+## Escrita à mão
+
+Em **Escrita**, **Kanjis** e **Kana**, ajuste a tolerância para praticar com o dedo, caneta ou mouse. **Guiado** mostra o caminho do próximo traço. **Memória** oculta o modelo. A correção considera direção, posição, forma e comprimento. O resultado é uma estimativa.
+
+No modo **Livre**, desenhe um caractere por vez e faça uma pausa. Toque em uma sugestão para abrir o dicionário. O reconhecimento compara a forma, a quantidade e a ordem dos traços com os modelos do KanjiVG incluídos no site. Os desenhos ficam no navegador. Caracteres parecidos podem aparecer juntos. O modo Livre não atribui nota.
+
 ## Perfis e competições
 
 Os perfis são opcionais e ficam no armazenamento local do navegador. Os dados do perfil são criptografados com AES-GCM usando uma chave derivada da senha com PBKDF2-SHA-256. A sessão é mantida neste navegador até sair, com chave não exportável no IndexedDB. Em dispositivos compartilhados, saia ao terminar. Não há servidor de contas nem recuperação de senha. Exporte uma cópia protegida para transferir o perfil.
